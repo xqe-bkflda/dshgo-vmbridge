@@ -22,7 +22,7 @@ Your phone has no root, so this uses **AndVM** (an AVF-based, rootless Android V
 
 ### 1. AndVM
 
-- Install [AndVM](https://andvm.cn) (package `com.lerist.andvm`), create and boot a VM
+- Download and install [AndVM](https://andvm.cn/app) (package `com.lerist.andvm`), create and boot a VM
 - Inside the VM: **Settings → Debug → enable ADB**
 - The debug page shows a **local address `127.0.0.1:NNNNN`** — note the port, it **changes on every restart**
 
