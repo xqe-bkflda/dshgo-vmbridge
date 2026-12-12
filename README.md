@@ -2,22 +2,6 @@
   <img src="assets/banner.png" alt="dshgo-vmbridge" width="100%">
 </div>
 
-<p align="right">
-  <a href="README_EN.md">English</a> · <b>中文</b>
-</p>
-
-<p align="center">
-[![Plugin](https://img.shields.io/badge/DSH--Go%20plugin-2A3B52?style=flat-square&logo=github&logoColor=white)](https://github.com/xqe-bkflda/dsh-go-market)
-  [![License](https://img.shields.io/badge/license-MIT-3DDC84?style=flat-square)](LICENSE)
-  [![Stars](https://img.shields.io/github/stars/xqe-bkflda/dshgo-vmbridge?style=flat-square&color=8FA5BA)](https://github.com/xqe-bkflda/dshgo-vmbridge/stargazers)
-</p>
-
-### **一行安装**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
-```
-
 # dshgo-vmbridge
 
 **DSH Go 手机端插件** · 让 AI 直接操控 [AndVM](https://andvm.cn/app) 里的 Android 虚拟机：看屏幕、点按钮、敲键盘、跑 root shell、装 APK、截图。
@@ -78,7 +62,7 @@ adb -s 127.0.0.1:<端口> shell "su -c 'settings put secure enabled_accessibilit
 
 ## 二、安装插件
 
-用上面的「一行安装」最省事。手动安装：
+手动安装：
 
 ```bash
 # 1. 放进 dsh-go 插件目录
@@ -143,26 +127,7 @@ dsh plugin --profile web add "$DSH_HOME/dsh-go/plugins/local-vmbridge"
 
 ---
 
-## 五、典型用法
-
-```
-你：看下虚拟机现在是什么界面
-AI：vm_screen()
-    → 屏幕 720x1600  com.android.launcher3/.QuickstepLauncher（via accessibility）
-      [1] 搜索 可点 @360,164
-      [2] 设置 可点 @494,334
-
-你：打开设置，把 WLAN 关掉
-AI：vm_tap(id=2)              → 设置页打开，附带新屏幕
-    vm_click(text="网络和互联网")
-    vm_screen()               → 看到 WLAN 那行是 [5]
-    vm_tap(id=5)
-    vm_click(text="关闭")
-```
-
----
-
-## 六、排障
+## 五、排障
 
 | 症状 | 处理 |
 |---|---|
@@ -183,7 +148,7 @@ AI：vm_tap(id=2)              → 设置页打开，附带新屏幕
 
 ---
 
-## 七、源码结构
+## 六、源码结构
 
 ```
 dshgo-vmbridge/
