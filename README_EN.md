@@ -26,9 +26,21 @@ Multiple AndVM instances can be registered at once. Each keeps its own adb port 
 - Inside the VM: **Settings → Debug → enable ADB**
 - The debug page shows a **local address `127.0.0.1:NNNNN`** — note the port, it **changes on every restart**
 
+![A booted AndVM desktop](docs/vm-desktop.jpg)
+
 > The plugin only drives the VM; it does not provide one.
 
-### 2. Shot.apk (inside the VM)
+### 2. Magisk root
+
+The plugin's root shell, `su`, and accessibility setup all need root inside the VM. Use **Magisk** to root the AndVM Android:
+
+- Official repo: [github.com/topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) (package `com.topjohnwu.magisk`) — download only from the official GitHub page, avoid unknown builds
+- Open Magisk → Home, confirm **Zygisk: Enabled** and **Ramdisks: Yes**, and the version matches (31.1 / 31100 below)
+- Magisk → Superuser → grant **Shell**, otherwise `vm_shell` root commands fail
+
+![Magisk install state](docs/magisk-installed.jpg)
+
+### 3. Shot.apk (inside the VM)
 
 **Why it's needed**: the AndVM image has no `gralloc mapper` registered (`/vendor/etc/vintf/manifest.xml` is an empty read-only mount), so `screencap` aborts with `gralloc-mapper is missing` and produces 0-byte files — under both shell and root. `/dev/graphics/` and `/dev/fb*` don't exist, and swapping libc++ via `LD_PRELOAD` is rejected by the linker namespace.
 
@@ -48,6 +60,15 @@ adb -s 127.0.0.1:<port> shell "su -c 'settings put secure enabled_accessibility_
 ```
 
 Then confirm **Settings → Accessibility → Shot** shows *enabled*.
+
+![Shot accessibility connected](docs/shot-enabled.jpg)
+
+## What's new (v1.1 · multi-instance)
+
+- **Multiple VMs**: endpoint registry supports several AndVM instances at once; target one with `device` (name / port / serial). Single-VM behavior is unchanged.
+- **Batch tools**: added `vm_devices` + `vm_batch_install / tap / screenshot / shell` to drive all instances together; `vm_shot_setup` supports batch install too.
+- **Panel management**: add/remove endpoints, rename, set default, scan ports from the VM Bridge panel — shared registry with the tools.
+- **Screenshot collisions fixed**: unique `shot-<serial>-<timestamp>-<random>.png` paths plus a serialize lock inside Shot.apk — no overwrites across instances, bursts, or concurrent calls.
 
 ## Install the plugin
 
