@@ -11,12 +11,12 @@ Your phone has no root, so this uses **AndVM** (an AVF-based, rootless Android V
    ↓ calls vm_* tools
 [local-vmbridge plugin]   ← runs in DSH Go's proot Ubuntu
    ↓ adb (127.0.0.1:5037 fork-server)
-[127.0.0.1:<AndVM debug port>]   ← changes on every AndVM restart
-   ↓
-[Android 12 VM inside AndVM]   ← Magisk root
-   ├── Shot.apk  (accessibility-based screenshot, must be installed)
-   └── whatever app the agent is driving
+   ├── [127.0.0.1:<port A>] → VM A   ← Magisk root, Shot.apk
+   ├── [127.0.0.1:<port B>] → VM B   ← Magisk root, Shot.apk
+   └── [127.0.0.1:<port C>] → VM C   ← Magisk root, Shot.apk
 ```
+
+Multiple AndVM instances can be registered at once. Each keeps its own adb port and Shot.apk; the bridge targets one at a time via `device`, or all of them through the `vm_batch_*` tools. Ports change on every AndVM restart.
 
 ## Requirements (both are mandatory)
 
@@ -38,7 +38,8 @@ The only working path is in-app `AccessibilityService.takeScreenshot()` (API 30+
 
 ```bash
 # Option A — let the plugin do it (recommended)
-vm_shot_setup(reinstall=true)
+vm_shot_setup()                                   # single registered VM
+vm_shot_setup(devices='["整机1","整机2"]')   # or set up several at once
 # pushes Shot.apk → pm install -r -g → enables accessibility → self-tests a capture
 
 # Option B — manual
@@ -57,22 +58,45 @@ dsh plugin --profile web add "$DSH_HOME/dsh-go/plugins/local-vmbridge"
 
 Restart the engine from the app: **sidebar → Engine → Restart engine**.
 
-## Tools
+## Getting started (multiple VMs)
 
-| Tool | What it does |
+```
+1. vm_connect_adb(port=40777, name="vm1")   # register a named endpoint
+2. vm_connect_adb(port=56103, name="vm2")   # register a second one
+3. vm_devices()                             # list registered endpoints & default
+4. vm_status(device="vm1")                  # target a specific VM
+5. vm_shot_setup(device="vm1")              # install Shot on each VM
+6. vm_screen(device="vm1")                  # read the screen
+```
+
+With a single VM you never need `device` — behavior is identical to before.
+`vm_connect_adb` accepts `port` (e.g. `40777`), `addr` (`127.0.0.1:40777`), or `scan=true` (auto-discover running adb ports).
+
+## Tools (27 total)
+
+Every **single-VM** tool takes an optional `device` (name / port / serial). With one VM, omit it. With several, omitting it targets the last-used VM and the result's `hint` lists the available ports.
+
+| Group | Tools |
 |---|---|
-| `vm_status` | adb connection state, guest Android version, su root availability |
-| `vm_connect_adb` | point the bridge at an AndVM port (or auto-scan) |
-| `vm_screen` | read the current UI as a labelled element tree |
-| `vm_screenshot` | PNG screenshot of the whole screen |
-| `vm_click` | tap by coordinates or by element id |
-| `vm_text` | type into the focused field |
-| `vm_swipe` | swipe / scroll |
-| `vm_shell` | run a shell command (with `su` available) |
-| `vm_install_apk` | push + `pm install -r -g -d` |
-| `vm_start` / `vm_apps` | launch and list apps |
-| `vm_uninstall_apk` | uninstall (user 0 for system apps) |
-| `vm_shot_setup` | install / repair the Shot helper |
+| Connection | `vm_status`, `vm_devices`, `vm_connect_adb` |
+| Screen | `vm_screen`, `vm_ui`, `vm_screenshot`, `vm_shots`, `vm_current`, `vm_activity` |
+| Input | `vm_tap`, `vm_click`, `vm_swipe`, `vm_key`, `vm_text` |
+| Apps | `vm_apps`, `vm_start`, `vm_install_apk`, `vm_uninstall_apk`, `vm_apk_info` |
+| Shell / file | `vm_shell`, `vm_file_push`, `vm_file_pull`, `vm_shot_setup` |
+| Batch | `vm_batch_install`, `vm_batch_tap`, `vm_batch_screenshot`, `vm_batch_shell` |
+
+### Batch tools (drive several VMs at once)
+
+`devices` is a JSON array string of names or ports; omit it to target all registered VMs. Each VM's result is reported separately — one failure doesn't stop the others.
+
+```
+vm_batch_install(local="/sdcard/Download/app.apk")
+vm_batch_tap(text="OK", devices='["vm1","vm2","vm3"]')
+vm_batch_screenshot()                          # shot-<serial>.png, no collisions
+vm_batch_shell(sh="dumpsys battery | grep level")
+```
+
+**Screenshot collisions** are avoided two ways: the plugin writes each capture to a unique `shot-<serial>-<timestamp>-<random>.png` path and deletes it after reading; the Shot.apk itself serializes `takeScreenshot` requests with a global lock (Android only allows one at a time). Each VM runs its own Shot.apk.
 
 ## Troubleshooting
 
@@ -82,6 +106,7 @@ Restart the engine from the app: **sidebar → Engine → Restart engine**.
 | `Connection reset by peer` | AndVM restarted, port changed | `vm_connect_adb` with the new port, or `scan=true` |
 | `device unauthorized` | ADB prompt not accepted | open the VM screen and accept |
 | `adb: cannot connect` | fork-server not running | `vm_connect_adb` then check `vm_status` |
+| Can't find a device | not registered / stale port | `vm_devices()` to list, `vm_connect_adb(scan=true)` to rediscover |
 
 ## License
 
