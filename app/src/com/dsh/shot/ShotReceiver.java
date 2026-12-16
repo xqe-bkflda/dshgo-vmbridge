@@ -29,7 +29,9 @@ public class ShotReceiver extends BroadcastReceiver {
             }
             String path = it != null ? it.getStringExtra("path") : null;
             if (path == null || path.length() == 0) {
-                File f = new File(app.getFilesDir(), "shot.png");
+                // 没给路径时用唯一文件名，避免连续截图/并发时互相覆盖
+                File f = new File(app.getFilesDir(),
+                        "shot-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000000) + ".png");
                 path = f.getAbsolutePath();
             }
             String[] err = new String[1];
