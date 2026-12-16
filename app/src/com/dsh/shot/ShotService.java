@@ -45,8 +45,20 @@ public class ShotService extends AccessibilityService {
         }
     };
 
+    // takeScreenshot 一次只容许一个在跑：并发调用会互相失败。
+    // 所有截图请求在这里排队，串行执行，彻底避免多实例/批量并发时的冲突。
+    private static final Object SHOT_LOCK = new Object();
+    private static volatile int shotSeq = 0;
+
     /** 截一张，返回 PNG 字节；失败返回 null 并把原因写进 err[0] */
     public static byte[] shotSync(int timeoutSec, String[] err) {
+        synchronized (SHOT_LOCK) {
+            return shotSyncLocked(timeoutSec, err);
+        }
+    }
+
+    private static byte[] shotSyncLocked(int timeoutSec, String[] err) {
+        final int seq = ++shotSeq;
         final Object lock = new Object();
         final byte[][] holder = new byte[1][];
         final String[] eholder = new String[1];
@@ -86,6 +98,7 @@ public class ShotService extends AccessibilityService {
             if (err != null) err[0] = String.valueOf(t);
             return null;
         }
+        Log.i(TAG, "截图请求 #" + seq + " 已发出");
         synchronized (lock) {
             long end = System.currentTimeMillis() + timeoutSec * 1000L;
             while (!done[0]) {
