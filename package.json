@@ -54,6 +54,7 @@
   "homepage": "https://github.com/xqe-bkflda/dshgo-vmbridge#readme",
   "files": [
     "lib",
+    "docs",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
