@@ -12,6 +12,15 @@
 
 ---
 
+## 本次更新（v1.1 · 多实例）
+
+- **多虚拟机**：端点注册表支持同时连多台 AndVM，用名字 / 端口 / serial 指定 `device`；单台时行为完全不变
+- **批量工具**：新增 `vm_devices` + `vm_batch_install / tap / screenshot / shell`，一次操作所有实例，`vm_shot_setup` 也支持批量装
+- **面板管理**：虚拟机桥面板可增删端点、改名、设默认、扫端口，跟工具共用注册表
+- **截图防冲突**：每张图用 `shot-<serial>-<时间戳>-<随机>.png` 唯一路径，Shot.apk 内给 `takeScreenshot` 加串行锁，多实例 / 连拍 / 并发互不覆盖
+
+---
+
 ## 工作原理
 
 ```
@@ -43,9 +52,21 @@ local-vmbridge 插件（DSH Go 的 proot Ubuntu）
 - 在虚拟机里打开 **配置 → 调试 → 启用 ADB**
 - 记下调试页显示的「**本机地址 127.0.0.1:NNNNN**」——这个端口**每次重启虚拟机都会变**
 
+![一台启动好的 AndVM 桌面](docs/vm-desktop.jpg)
+
 没有 AndVM 就用不了：插件只负责驱动，不提供虚拟机。
 
-### 2. Shot.apk（截图用，虚拟机里必装）
+### 2. Magisk root（给虚拟机提权）
+
+插件的 root shell、`su`、无障碍设置都要虚拟机里有 root。用 **Magisk（面具）** 给 AndVM 里的 Android 提权：
+
+- 官方仓库：[github.com/topjohnwu/Magisk](https://github.com/topjohnwu/Magisk)（包名 `com.topjohnwu.magisk`）——只从官方 GitHub 页面下载，别装来路不明的包
+- 装好打开 Magisk → 首页，确认 **Zygisk 启用、Ramdisks 是**，版本号对得上（下图 31.1 / 31100）
+- Magisk → 超级用户 → 给「**Shell**」授权，不然 `vm_shell` 的 root 命令会失败
+
+![Magisk 装机状态](docs/magisk-installed.jpg)
+
+### 3. Shot.apk（截图用，虚拟机里必装）
 
 **为什么需要**：AndVM 里 `gralloc mapper` 没注册（`/vendor/etc/vintf/manifest.xml` 是只读空挂载，改不了），
 `screencap` 无论 shell 还是 root 都直接 `gralloc-mapper is missing` + `Aborted`，产出 0 字节文件。
@@ -64,6 +85,8 @@ adb -s 127.0.0.1:<端口> shell "su -c 'settings put secure enabled_accessibilit
 ```
 
 装完去虚拟机 **设置 → 无障碍 → Shot** 确认是「已开启」。`Shot.apk` 在仓库根目录，插件目录里也带了一份。
+
+![Shot 无障碍已连接](docs/shot-enabled.jpg)
 
 ---
 
@@ -207,6 +230,10 @@ dshgo-vmbridge/
 ├── install.sh                 # 一行安装脚本
 ├── CONTRIBUTING.md
 ├── screenshot.png             # vm_screenshot 实际输出（示例图）
+├── docs/                      # 截图：AndVM 桌面、Magisk、Shot 无障碍
+│   ├── vm-desktop.jpg
+│   ├── magisk-installed.jpg
+│   └── shot-enabled.jpg
 ├── package.json               # dshGo 清单：面板 + 工具
 ├── cordis.patch.yml           # cordis 注入声明
 ├── Shot.apk                   # 虚拟机截图 App，直接装
