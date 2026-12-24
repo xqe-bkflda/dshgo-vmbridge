@@ -63,7 +63,10 @@ Then confirm **Settings → Accessibility → Shot** shows *enabled*.
 
 ![Shot accessibility connected](docs/shot-enabled.jpg)
 
-## What's new (v1.1 · multi-instance)
+## What's new
+
+- **v1.2**: DSH 0.3.0 compatibility — `engines.dsh` widened to `>=0.2.1-rc.2 <1.0.0-0` (0.2.x still supported).
+- **v1.1 (multi-instance)**:
 
 - **Multiple VMs**: endpoint registry supports several AndVM instances at once; target one with `device` (name / port / serial). Single-VM behavior is unchanged.
 - **Batch tools**: added `vm_devices` + `vm_batch_install / tap / screenshot / shell` to drive all instances together; `vm_shot_setup` supports batch install too.
