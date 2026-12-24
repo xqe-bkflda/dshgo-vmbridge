@@ -19,7 +19,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="license">
-  <img src="https://img.shields.io/badge/version-v1.1-blueviolet.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v1.2-blueviolet.svg" alt="version">
   <img src="https://img.shields.io/badge/platform-DSH%20Go%20%7C%20Android-2ea44f.svg" alt="platform">
   <img src="https://img.shields.io/badge/tools-27-orange.svg" alt="tools">
 </p>
@@ -73,6 +73,7 @@ AI 模型通过 `vm_*` 工具发指令，插件在 DSH 的 proot Ubuntu 里用 `
 | 📸 **截图** | 用无障碍 `takeScreenshot` 绕过 AndVM 的 gralloc 缺陷 |
 | 🤖 **多实例 + 批量** | 同时连多台 AndVM，一条命令并发操作全部 |
 
+> **v1.2 更新**：兼容 DSH 0.3.0（`engines.dsh` 放宽到 `>=0.2.1-rc.2 <1.0.0-0`，保留 0.2.x 兼容）。
 > **v1.1 更新**：多虚拟机（命名端点 / 默认设备）+ 4 个批量工具 + 面板管理端点 + 截图防冲突。单台用户行为完全不变。
 
 <a id="how"></a>
