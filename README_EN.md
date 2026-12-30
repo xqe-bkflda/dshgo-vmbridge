@@ -1,4 +1,4 @@
-# dshgo-vmbridge · VM Bridge (Full)
+# dshgo-vmbridge · VM Bridge
 
 One plugin controls both Android VMs (AndVM via adb, `vm_android_*`) and PocketNT Windows 11 on Arm (via pntview HTTP, `vm_windows_*`), with a single unified panel and 55 tools.
 

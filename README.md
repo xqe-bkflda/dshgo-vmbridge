@@ -1,4 +1,4 @@
-# dshgo-vmbridge · 虚拟机桥（完全体）
+# dshgo-vmbridge · 虚拟机桥
 
 一个插件同时控制两种虚拟机，统一面板 + 统一 `vm_android_*` / `vm_windows_*` 工具命名：
 
@@ -28,7 +28,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="license">
-  <img src="https://img.shields.io/badge/version-v1.3 完全体-blueviolet.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v2.0.0-blueviolet.svg" alt="version">
   <img src="https://img.shields.io/badge/platform-DSH%20Go%20%7C%20Android-2ea44f.svg" alt="platform">
   <img src="https://img.shields.io/badge/tools-27-orange.svg" alt="tools">
 </p>
@@ -82,7 +82,7 @@ AI 模型通过 `vm_android_*` 工具发指令，插件在 DSH 的 proot Ubuntu 
 | 📸 **截图** | 用无障碍 `takeScreenshot` 绕过 AndVM 的 gralloc 缺陷 |
 | 🤖 **多实例 + 批量** | 同时连多台 AndVM，一条命令并发操作全部 |
 
-> **v1.3 完全体 更新**：兼容 DSH 0.3.0（`engines.dsh` 放宽到 `>=0.2.1-rc.2 <1.0.0-0`，保留 0.2.x 兼容）。
+> **v2.0.0 更新**：兼容 DSH 0.3.0（`engines.dsh` 放宽到 `>=0.2.1-rc.2 <1.0.0-0`，保留 0.2.x 兼容）。
 > **v1.1 更新**：多虚拟机（命名端点 / 默认设备）+ 4 个批量工具 + 面板管理端点 + 截图防冲突。单台用户行为完全不变。
 
 <a id="how"></a>
@@ -406,3 +406,20 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 ```
 
 装完重启引擎，打开「虚拟机桥 · 完全体」面板：上半是 Android adb 设备列表，下半是 PocketNT Windows 状态与端口/局域网转发。
+
+---
+
+## Android 一键安装（v2.0.0 新增）
+
+| 工具 | 说明 |
+|---|---|
+| `vm_android_install_andvm(op?, id?, threads?, destDir?)` | 后台下载 AndVM（Android 虚拟机）APK；从 andvm.cn/app 动态解析最新版，线程上限 32，默认存 `/sdcard/Download/DSH-Go` |
+| `vm_android_install_android17(op?, id?, threads?, destDir?)` | 后台下载 Android 17 系统镜像（AndVM-Lite-Android17-arm64）；线程上限 64，默认存 `/sdcard/Download/DSH-Go` |
+
+`op=start` 启动，`op=status` 查看进度（百分比/速度/线程/路径），`op=cancel` 中断并清理未完成分片。下载走独立后台 worker，不阻塞主进程。
+
+## 局域网转发（v2.0.0 新增）
+
+- Android 局域网：`vm_android_lan` 模块把在线 adb 设备转发到 `0.0.0.0:8592`，带随机密钥；浏览器打开 `/?k=<密钥>` 可看 MJPEG 画面并点击 Home/Back/Recents/输入文字，`/adb` 可转发原始 adb 端口。
+- Windows 局域网：`vm_windows_lan` 转发 pntview 到 `0.0.0.0:8591`，同样密钥保护。
+- 两个链接都可在「虚拟机桥」面板一键复制。
