@@ -1,6 +1,6 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.0.7-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.0.8-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
