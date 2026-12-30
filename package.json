@@ -1,6 +1,6 @@
 {
   "name": "dshgo-vmbridge",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "type": "module",
   "main": "lib/index.js",
   "description": "DSH Go 手机端虚拟机桥：Android 虚拟机（adb）与 PocketNT Windows 11 虚拟机（投屏）统一控制，vm_android_* / vm_windows_* 工具 + 统一面板",
