@@ -11,7 +11,7 @@ log()  { printf '\033[36m[vmbridge]\033[0m %s\n' "$1"; }
 warn() { printf '\033[33m[vmbridge]\033[0m %s\n' "$1" >&2; }
 die()  { printf '\033[31m[vmbridge]\033[0m %s\n' "$1" >&2; exit 1; }
 
-log "installing $REPO v2.0.1"
+log "installing $REPO v2.0.2"
 
 if [ -z "$DSH_HOME" ]; then
   for c in "$HOME/.dsh" "/root/.dsh" "$HOME/Library/Application Support/dsh"; do

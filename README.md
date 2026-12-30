@@ -409,7 +409,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 ---
 
-## Android 一键安装（v2.0.1 新增）
+## Android 一键安装（v2.0.2 新增）
 
 | 工具 | 说明 |
 |---|---|
@@ -418,7 +418,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 `op=start` 启动，`op=status` 查看进度（百分比/速度/线程/路径），`op=cancel` 中断并清理未完成分片。下载走独立后台 worker，不阻塞主进程。
 
-## 局域网转发（v2.0.1 新增）
+## 局域网转发（v2.0.2 新增）
 
 - Android 局域网：`vm_android_lan` 模块把在线 adb 设备转发到 `0.0.0.0:8592`，带随机密钥；浏览器打开 `/?k=<密钥>` 可看 MJPEG 画面并点击 Home/Back/Recents/输入文字，`/adb` 可转发原始 adb 端口。
 - Windows 局域网：`vm_windows_lan` 转发 pntview 到 `0.0.0.0:8591`，同样密钥保护。
