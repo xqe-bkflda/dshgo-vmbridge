@@ -1,16 +1,20 @@
 {
   "name": "dshgo-vmbridge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "main": "lib/index.js",
-  "description": "DSH Go 手机端插件：通过 adb 操控 AndVM 里的 Android 虚拟机（屏幕/点击/输入/root shell/APK/截图）",
+  "description": "DSH Go 手机端完全体插件：Android 虚拟机（adb）与 PocketNT Windows 11 虚拟机（投屏）统一控制，vm_android_* / vm_windows_* 工具 + 一个统一面板",
   "keywords": [
     "dsh-go",
     "dsh-plugin",
     "android",
     "andvm",
     "adb",
-    "virtual-machine"
+    "virtual-machine",
+    "pocketnt",
+    "pntview",
+    "windows",
+    "remote"
   ],
   "license": "MIT",
   "dsh": {
@@ -24,8 +28,8 @@
   "dshGo": {
     "v": 1,
     "title": {
-      "zh": "虚拟机桥",
-      "en": "VM Bridge"
+      "zh": "虚拟机桥 · 完全体",
+      "en": "VM Bridge Full"
     },
     "icon": "computer",
     "wants": [],
@@ -34,7 +38,7 @@
         {
           "id": "vmbridge",
           "title": {
-            "zh": "虚拟机桥",
+            "zh": "虚拟机桥 · 完全体",
             "en": "VM Bridge"
           },
           "icon": "computer",
@@ -54,10 +58,13 @@
   "homepage": "https://github.com/xqe-bkflda/dshgo-vmbridge#readme",
   "files": [
     "lib",
+    "assets",
     "docs",
     "cordis.patch.yml",
     "README.md",
+    "README_EN.md",
     "LICENSE",
-    "Shot.apk"
+    "Shot.apk",
+    "install.sh"
   ]
 }

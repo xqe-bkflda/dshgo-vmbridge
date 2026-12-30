@@ -1,3 +1,12 @@
+# dshgo-vmbridge · 虚拟机桥（完全体）
+
+一个插件同时控制两种虚拟机，统一面板 + 统一 `vm_android_*` / `vm_windows_*` 工具命名：
+
+- **Android 虚拟机（AndVM）**：adb 链路，27 个 `vm_android_*` 工具（状态/端口注册/屏幕/UI 树/点击/输入/root shell/APK/文件/批量/Shot 截图）
+- **PocketNT Windows 11 on Arm**：pntview HTTP 投屏链路，28 个 `vm_windows_*` 工具（状态/部署/截图/输入/命令/文件/进程/下载安装/局域网转发）
+
+升级自旧版 `dshgo-vmbridge` 或 `dshgo-pntview` 时，`.state.json` 会自动迁移，adb 端口和 PocketNT 端口/密钥不丢。
+
 <div align="center">
   <img src="assets/banner.png" alt="dshgo-vmbridge" width="100%">
 </div>
@@ -19,7 +28,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="license">
-  <img src="https://img.shields.io/badge/version-v1.2-blueviolet.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v1.3 完全体-blueviolet.svg" alt="version">
   <img src="https://img.shields.io/badge/platform-DSH%20Go%20%7C%20Android-2ea44f.svg" alt="platform">
   <img src="https://img.shields.io/badge/tools-27-orange.svg" alt="tools">
 </p>
@@ -56,7 +65,7 @@
 
 一句话：**给 AI 一双"手"和一双"眼睛"，去操作你手机里的一台 Android 虚拟机。**
 
-AI 模型通过 `vm_*` 工具发指令，插件在 DSH 的 proot Ubuntu 里用 `adb` 把指令送到 AndVM 里的 Android 12。于是 AI 能自己看界面、点按钮、打字、装应用、跑 root 命令、截图 —— 全程不用你手动碰手机。
+AI 模型通过 `vm_android_*` 工具发指令，插件在 DSH 的 proot Ubuntu 里用 `adb` 把指令送到 AndVM 里的 Android 12。于是 AI 能自己看界面、点按钮、打字、装应用、跑 root 命令、截图 —— 全程不用你手动碰手机。
 
 典型用途：让 AI 帮你操作某个 App、批量在多台虚拟机里做同一件事、自动化重复点击、跑需要 root 的调试命令。
 
@@ -66,14 +75,14 @@ AI 模型通过 `vm_*` 工具发指令，插件在 DSH 的 proot Ubuntu 里用 `
 
 | 能力 | 说明 |
 |---|---|
-| 🖥️ **看屏幕** | `vm_screen` 返回带编号的元素列表，`vm_screenshot` 存真图 |
+| 🖥️ **看屏幕** | `vm_android_screen` 返回带编号的元素列表，`vm_android_screenshot` 存真图 |
 | 👆 **点/滑/输入** | 按编号、坐标或文字点击；直线/折线滑动；打字与系统键 |
 | 📦 **管应用** | 列出、启动、安装、卸载、查信息 |
-| 🌱 **root shell** | `vm_shell` 默认走 `su -c`，su 不通自动退回普通 shell |
+| 🌱 **root shell** | `vm_android_shell` 默认走 `su -c`，su 不通自动退回普通 shell |
 | 📸 **截图** | 用无障碍 `takeScreenshot` 绕过 AndVM 的 gralloc 缺陷 |
 | 🤖 **多实例 + 批量** | 同时连多台 AndVM，一条命令并发操作全部 |
 
-> **v1.2 更新**：兼容 DSH 0.3.0（`engines.dsh` 放宽到 `>=0.2.1-rc.2 <1.0.0-0`，保留 0.2.x 兼容）。
+> **v1.3 完全体 更新**：兼容 DSH 0.3.0（`engines.dsh` 放宽到 `>=0.2.1-rc.2 <1.0.0-0`，保留 0.2.x 兼容）。
 > **v1.1 更新**：多虚拟机（命名端点 / 默认设备）+ 4 个批量工具 + 面板管理端点 + 截图防冲突。单台用户行为完全不变。
 
 <a id="how"></a>
@@ -82,7 +91,7 @@ AI 模型通过 `vm_*` 工具发指令，插件在 DSH 的 proot Ubuntu 里用 `
 
 ```
 AI 模型
-  │  调用 vm_* 工具（device=<名字/端口> 指定目标；批量工具一次操作全部）
+  │  调用 vm_android_* 工具（device=<名字/端口> 指定目标；批量工具一次操作全部）
   ▼
 local-vmbridge 插件（DSH Go 的 proot Ubuntu）
   │  设备注册表 .state.json：devices[] + active（最后使用的）
@@ -96,7 +105,7 @@ local-vmbridge 插件（DSH Go 的 proot Ubuntu）
   └── 被 AI 操作的各种 App
 ```
 
-**多实例**：面板里能注册多个命名端口，设默认、移除、扫描；`vm_connect_adb(name=...)` 也能注册。
+**多实例**：面板里能注册多个命名端口，设默认、移除、扫描；`vm_android_connect_adb(name=...)` 也能注册。
 所有单个工具都接受可选 `device`（名字 / 端口 / serial）：只有一台时不填就能用，行为跟以前一样；
 多台时默认操控**最后使用的那台**，返回里会列出可选端口。批量工具一次并发操作多台。
 
@@ -109,27 +118,27 @@ local-vmbridge 插件（DSH Go 的 proot Ubuntu）
 已经装好 AndVM + Magisk + 插件的话，三步就能动起来：
 
 ```text
-1. vm_connect_adb(port=40777, name="整机1")   # 填 AndVM 调试页显示的端口
-2. vm_shot_setup(device="整机1")              # 每台装一次截图 App
-3. vm_screen(device="整机1")                  # 看当前屏幕（带编号的元素列表）
+1. vm_android_connect_adb(port=40777, name="整机1")   # 填 AndVM 调试页显示的端口
+2. vm_android_shot_setup(device="整机1")              # 每台装一次截图 App
+3. vm_android_screen(device="整机1")                  # 看当前屏幕（带编号的元素列表）
 ```
 
 只有一台虚拟机时全程**不用带 `device`**。
-紧接着可以用 `vm_tap(id=3)` 点第 3 个元素 —— 操作完会自动重读屏幕，不用再调 `vm_screen`。
+紧接着可以用 `vm_android_tap(id=3)` 点第 3 个元素 —— 操作完会自动重读屏幕，不用再调 `vm_android_screen`。
 
 <details>
 <summary>多实例示例（展开）</summary>
 
 ```text
-1. vm_connect_adb(port=40777, name="整机1")   # 注册一台
-2. vm_connect_adb(port=56103, name="整机2")   # 再注册一台
-3. vm_devices()                              # 看注册了几台、哪台是默认
-4. vm_status(device="整机1")                 # 确认 state=device、root=true
-5. vm_shot_setup(device="整机1")             # 每台都装一次截图 App
-6. vm_screen(device="整机1")                 # 看屏幕
+1. vm_android_connect_adb(port=40777, name="整机1")   # 注册一台
+2. vm_android_connect_adb(port=56103, name="整机2")   # 再注册一台
+3. vm_android_devices()                              # 看注册了几台、哪台是默认
+4. vm_android_status(device="整机1")                 # 确认 state=device、root=true
+5. vm_android_shot_setup(device="整机1")             # 每台都装一次截图 App
+6. vm_android_screen(device="整机1")                 # 看屏幕
 ```
 
-`vm_connect_adb` 填法：
+`vm_android_connect_adb` 填法：
 
 | 参数 | 例子 | 说明 |
 |---|---|---|
@@ -169,7 +178,7 @@ local-vmbridge 插件（DSH Go 的 proot Ubuntu）
 
 - 官方仓库：[github.com/topjohnwu/Magisk](https://github.com/topjohnwu/Magisk)（包名 `com.topjohnwu.magisk`）—— 只从官方 GitHub 页面下载，别装来路不明的包
 - 装好打开 Magisk → 首页，确认 **Zygisk 启用、Ramdisks 是**，版本号对得上（下图 31.1 / 31100）
-- Magisk → 超级用户 → 给「**Shell**」授权，不然 `vm_shell` 的 root 命令会失败
+- Magisk → 超级用户 → 给「**Shell**」授权，不然 `vm_android_shell` 的 root 命令会失败
 
 ![Magisk 装机状态](docs/magisk-installed.jpg)
 
@@ -186,7 +195,7 @@ local-vmbridge 插件（DSH Go 的 proot Ubuntu）
 
 ```bash
 # A. 让插件自己装（推荐）：push → pm install → 启用无障碍 → 自检出图
-vm_shot_setup(reinstall=true)
+vm_android_shot_setup(reinstall=true)
 
 # B. 手动
 adb -s 127.0.0.1:<端口> install -r -g Shot.apk
@@ -230,57 +239,57 @@ dsh plugin --profile web add "$DSH_HOME/dsh-go/plugins/local-vmbridge"
 
 | 分类 | 工具 | 作用 |
 |---|---|---|
-| 🔌 连接 | `vm_status` | adb 状态：端口、device/offline/unauthorized、系统版本、su root；上手先调它 |
-| 🔌 连接 | `vm_devices` | 列出所有已注册端点、在线状态、哪台是默认 |
-| 🔌 连接 | `vm_connect_adb` | 注册并连接端点，可给 `name`；`scan=true` 自动扫端口 |
-| 👀 观察 | `vm_screen` | **主观察工具**，带编号的元素列表，`[3]` 这样的编号直接给 `vm_tap` |
-| 👀 观察 | `vm_ui` | 原始 UI 节点，要结构化数据时用 |
-| 👀 观察 | `vm_screenshot` | 截图存到本机，返回宽高和字节数 |
-| 👀 观察 | `vm_shots` | 连拍几张，看动画 / 加载 |
-| 👀 观察 | `vm_current` | 当前前台 App / Activity |
-| 👀 观察 | `vm_activity` | Activity 栈顶 |
-| ✋ 操作 | `vm_tap` | 按编号或坐标点 |
-| ✋ 操作 | `vm_click` | 按文字点，自动找可点父节点 |
-| ✋ 操作 | `vm_swipe` | 直滑或折线（`points=[[x,y],…]`） |
-| ✋ 操作 | `vm_key` | 系统键：back / home / recents / notifications / enter / power / 音量 |
-| ✋ 操作 | `vm_text` | 往聚焦输入框打字，`submit=true` 顺带回车 |
-| 📦 App | `vm_apps` | 列已装应用，可按关键字过滤 |
-| 📦 App | `vm_start` | 启动 App，可选 activity |
-| 📦 App | `vm_install_apk` | 装本机 APK：push → `pm install -r -g -d` → 差集反查包名 |
-| 📦 App | `vm_uninstall_apk` | 卸载，系统应用自动退到 `--user 0` |
-| 📦 App | `vm_apk_info` | 路径、大小、版本、安装时间 |
-| 🌱 Shell / 文件 | `vm_shell` | 跑命令，默认 `su -c` root，su 不通自动退回普通 shell |
-| 🌱 Shell / 文件 | `vm_file_push` / `vm_file_pull` | 推 / 拉文件 |
-| 📸 截图 | `vm_shot_setup` | 装 / 修 Shot：装 APK、启用无障碍、自检出图 |
+| 🔌 连接 | `vm_android_status` | adb 状态：端口、device/offline/unauthorized、系统版本、su root；上手先调它 |
+| 🔌 连接 | `vm_android_devices` | 列出所有已注册端点、在线状态、哪台是默认 |
+| 🔌 连接 | `vm_android_connect_adb` | 注册并连接端点，可给 `name`；`scan=true` 自动扫端口 |
+| 👀 观察 | `vm_android_screen` | **主观察工具**，带编号的元素列表，`[3]` 这样的编号直接给 `vm_android_tap` |
+| 👀 观察 | `vm_android_ui` | 原始 UI 节点，要结构化数据时用 |
+| 👀 观察 | `vm_android_screenshot` | 截图存到本机，返回宽高和字节数 |
+| 👀 观察 | `vm_android_shots` | 连拍几张，看动画 / 加载 |
+| 👀 观察 | `vm_android_current` | 当前前台 App / Activity |
+| 👀 观察 | `vm_android_activity` | Activity 栈顶 |
+| ✋ 操作 | `vm_android_tap` | 按编号或坐标点 |
+| ✋ 操作 | `vm_android_click` | 按文字点，自动找可点父节点 |
+| ✋ 操作 | `vm_android_swipe` | 直滑或折线（`points=[[x,y],…]`） |
+| ✋ 操作 | `vm_android_key` | 系统键：back / home / recents / notifications / enter / power / 音量 |
+| ✋ 操作 | `vm_android_text` | 往聚焦输入框打字，`submit=true` 顺带回车 |
+| 📦 App | `vm_android_apps` | 列已装应用，可按关键字过滤 |
+| 📦 App | `vm_android_start` | 启动 App，可选 activity |
+| 📦 App | `vm_android_install_apk` | 装本机 APK：push → `pm install -r -g -d` → 差集反查包名 |
+| 📦 App | `vm_android_uninstall_apk` | 卸载，系统应用自动退到 `--user 0` |
+| 📦 App | `vm_android_apk_info` | 路径、大小、版本、安装时间 |
+| 🌱 Shell / 文件 | `vm_android_shell` | 跑命令，默认 `su -c` root，su 不通自动退回普通 shell |
+| 🌱 Shell / 文件 | `vm_android_file_push` / `vm_android_file_pull` | 推 / 拉文件 |
+| 📸 截图 | `vm_android_shot_setup` | 装 / 修 Shot：装 APK、启用无障碍、自检出图 |
 
-> `vm_tap` / `vm_click` / `vm_swipe` / `vm_key` / `vm_text` / `vm_start` 执行完都会**自动重读屏幕**，返回新的 `screen`，不用再调一次 `vm_screen`。
+> `vm_android_tap` / `vm_android_click` / `vm_android_swipe` / `vm_android_key` / `vm_android_text` / `vm_android_start` 执行完都会**自动重读屏幕**，返回新的 `screen`，不用再调一次 `vm_android_screen`。
 
 <a id="batch"></a>
 
 ### 批量工具（同时操控多台实例）
 
-四个 `vm_batch_*` 工具并发操作多台虚拟机，每台单独汇总结果，一台失败不影响其他台。
+四个 `vm_android_batch_*` 工具并发操作多台虚拟机，每台单独汇总结果，一台失败不影响其他台。
 `devices` 是 JSON 数组字符串（名字或端口），不填 = 全部已注册设备。
 
 | 工具 | 作用 |
 |---|---|
-| `vm_batch_install(local, devices?, grant?, launch?)` | 批量给多台装同一个本机 APK |
-| `vm_batch_tap(x, y, devices?)` 或 `vm_batch_tap(text, devices?)` | 同时点多台上的同一坐标，或各自按文字找按钮点 |
-| `vm_batch_screenshot(dir?, devices?)` | 同时截多台，各自存成 `shot-<serial>.png`，不会互相覆盖 |
-| `vm_batch_shell(sh, devices?, su?)` | 同时在多台跑同一条命令，逐台汇总输出 |
+| `vm_android_batch_install(local, devices?, grant?, launch?)` | 批量给多台装同一个本机 APK |
+| `vm_android_batch_tap(x, y, devices?)` 或 `vm_android_batch_tap(text, devices?)` | 同时点多台上的同一坐标，或各自按文字找按钮点 |
+| `vm_android_batch_screenshot(dir?, devices?)` | 同时截多台，各自存成 `shot-<serial>.png`，不会互相覆盖 |
+| `vm_android_batch_shell(sh, devices?, su?)` | 同时在多台跑同一条命令，逐台汇总输出 |
 
 ```bash
 # 给全部已注册设备装 APK
-vm_batch_install(local="/sdcard/Download/app.apk")
+vm_android_batch_install(local="/sdcard/Download/app.apk")
 
 # 同时点三台上的「确认」按钮
-vm_batch_tap(text="确认", devices='["整机1","整机2","整机3"]')
+vm_android_batch_tap(text="确认", devices='["整机1","整机2","整机3"]')
 
 # 同时截三台，图片分别存到 batch-shots/shot-127_0_0_1_56103.png 等
-vm_batch_screenshot()
+vm_android_batch_screenshot()
 
 # 同时查所有设备的电量
-vm_batch_shell(sh="dumpsys battery | grep level")
+vm_android_batch_shell(sh="dumpsys battery | grep level")
 ```
 
 **截图为什么不冲突**
@@ -297,14 +306,14 @@ vm_batch_shell(sh="dumpsys battery | grep level")
 
 | 症状 | 处理 |
 |---|---|
-| 连不上 `127.0.0.1:NNNNN` | AndVM 重启后端口变了。去调试页抄新端口，或 `vm_connect_adb(scan=true)` |
+| 连不上 `127.0.0.1:NNNNN` | AndVM 重启后端口变了。去调试页抄新端口，或 `vm_android_connect_adb(scan=true)` |
 | `unauthorized` | 在虚拟机画面点「允许 USB 调试」，勾「一律允许」 |
 | `offline` | AndVM 里把「启用 ADB」关掉再开；端口可能变 |
 | `root: false` | Magisk → 超级用户 → 给「Shell」授权 |
-| 截图失败：无障碍没连上 | `vm_shot_setup(device=..., reinstall=true)`；还不行去 设置 → 无障碍 手动开 Shot |
-| 等不到截图 | 无障碍被系统回收了（`am force-stop` 会杀掉），`vm_shot_setup(device=...)` 重新拉起 |
-| 找不到设备 | `vm_devices()` 看已注册列表；名字 / 端口 / serial 都能给 `device` |
-| 工具列表里没有 `vm_*` | `dsh plugin --profile web list` 看有没有 `local-vmbridge`，然后重启引擎 |
+| 截图失败：无障碍没连上 | `vm_android_shot_setup(device=..., reinstall=true)`；还不行去 设置 → 无障碍 手动开 Shot |
+| 等不到截图 | 无障碍被系统回收了（`am force-stop` 会杀掉），`vm_android_shot_setup(device=...)` 重新拉起 |
+| 找不到设备 | `vm_android_devices()` 看已注册列表；名字 / 端口 / serial 都能给 `device` |
+| 工具列表里没有 `vm_android_*` | `dsh plugin --profile web list` 看有没有 `local-vmbridge`，然后重启引擎 |
 
 <details>
 <summary>已知取舍（展开）</summary>
@@ -328,7 +337,7 @@ dshgo-vmbridge/
 ├── assets/banner.png          # 顶部横幅
 ├── install.sh                 # 一行安装脚本
 ├── CONTRIBUTING.md
-├── screenshot.png             # vm_screenshot 实际输出（示例图）
+├── screenshot.png             # vm_android_screenshot 实际输出（示例图）
 ├── docs/                      # 截图：AndVM 桌面、Magisk、Shot 无障碍
 │   ├── vm-desktop.jpg
 │   ├── magisk-installed.jpg
@@ -371,3 +380,29 @@ cd app && bash build.sh
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## PocketNT Windows 工具（`vm_windows_*`，28 个）
+
+| 类别 | 工具 |
+|---|---|
+| 状态与部署 | `vm_windows_status`, `vm_windows_revive`, `vm_windows_deploy`, `vm_windows_help`, `vm_windows_jobs`, `vm_windows_apk`, `vm_windows_image` |
+| 屏幕与输入 | `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text` |
+| 命令与进程 | `vm_windows_exec`, `vm_windows_run`, `vm_windows_proc`, `vm_windows_log` |
+| 文件 | `vm_windows_ls`, `vm_windows_read`, `vm_windows_write`, `vm_windows_delete`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_zip` |
+| 配置与网络 | `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key` |
+
+## 安装
+
+```bash
+dsh plugin --profile web add dshgo-vmbridge
+```
+
+或者curl：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
+```
+
+装完重启引擎，打开「虚拟机桥 · 完全体」面板：上半是 Android adb 设备列表，下半是 PocketNT Windows 状态与端口/局域网转发。
