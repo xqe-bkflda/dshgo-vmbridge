@@ -420,6 +420,5 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 ## 局域网转发（v2.0.3 新增）
 
-- Android 局域网：`vm_android_lan` 模块把在线 adb 设备转发到 `0.0.0.0:8592`，带随机密钥；浏览器打开 `/?k=<密钥>` 可看 MJPEG 画面并点击 Home/Back/Recents/输入文字，`/adb` 可转发原始 adb 端口。
 - Windows 局域网：`vm_windows_lan` 转发 pntview 到 `0.0.0.0:8591`，同样密钥保护。
 - 两个链接都可在「虚拟机桥」面板一键复制。
