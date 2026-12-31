@@ -1,109 +1,174 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.0.8-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.2.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-One plugin controls both **AndVM Android VMs** (via `adb`, `vm_android_*`) and **PocketNT Windows 11 on Arm** (via `pntview` HTTP, `vm_windows_*`), with a single unified panel and 57 tools.
+One plugin controls both the AndVM Android virtual machine and the PocketNT Windows 11 virtual machine on your phone. 63 AI tools plus a unified panel: 29 for Android, 34 for Windows.
 
-> A local plugin for the [DSH Go](https://github.com/xqe-bkflda) phone app — not a Cordis bundle, not a desktop plugin.
-> The phone has no root, so this uses **AndVM** to boot a Magisk-rooted Android 12. The plugin runs in DSH's proot Ubuntu and drives Android over `adb` and Windows over HTTP.
+This is a local phone-side plugin for DSH Go, not a Cordis bundle and not a desktop plugin. The phone itself has no root, so AndVM runs a rooted Android guest; the plugin runs inside DSH's proot Ubuntu, drives Android through adb, and drives PocketNT Windows through HTTP to pntview.exe.
 
-```
-[AI model] → vm_android_* / vm_windows_* tools → [dshgo-vmbridge (proot Ubuntu)]
-   ├─ adb (127.0.0.1:5037 fork-server) → 127.0.0.1:<port> → AndVM guest adbd
-   └─ HTTP (X-Pnt-Key) → 127.0.0.1:8590 → pntview.exe (Windows 11 on Arm)
-```
+## What we can do
 
-## Unified panel
+### Android virtual machine (AndVM)
 
-**AndVM Android**
-- `Root`: root / non-root / —
-- `Port`: active adb port
-- `adb port` input + **Save port** (1–65535, full-width digits and nested form values accepted, auto `adb connect`)
-- **Refresh**: scan and register online adb ports
+| Capability | Details |
+|---|---|
+| Connection self-healing | Check adb status and online devices, scan and register ports automatically. AndVM changes its port on every reboot; save the port in the panel or let the AI scan once |
+| Screen reading | Numbered element tree, raw node array, screenshot to file, burst shots to inspect animations, current foreground app and top Activity |
+| Interaction | Tap by element id or text, coordinate tap, straight and polyline swipe, system keys and keyevent, type into the focused input |
+| App management | List installed apps, launch, install, uninstall, inspect path, size, version and install time |
+| Root shell | Run any sh command inside the guest, defaulting to su root and falling back to plain shell when su fails |
+| Files | Push and pull files between the host and the guest |
+| Multi-device batch | Install the same APK, take screenshots, run the same shell command, or tap the same button on many VMs at once |
+| Accessibility screenshot | Automatically install Shot.apk, enable accessibility and self-check. AndVM images lack a gralloc mapper so screencap aborts; Shot uses accessibility takeScreenshot to bypass it |
+| One-click downloads | Background multi-threaded download of the AndVM APK and the Android 17 system image, with progress query and cancel |
 
-**PocketNT Windows**
-- `Status`, `User / OS`, `Port`, `LAN`
-- `pntview port` input + **Save port**
-- **Copy LAN view link** + **Refresh**
+### Windows virtual machine (PocketNT Windows 11 on Arm)
 
-> LAN links carry a random key regenerated at each plugin start. Android LAN viewing has been removed; only Windows provides a browser viewer.
+| Capability | Details |
+|---|---|
+| Status and self-healing | Check streaming status, resolution, frame number, port, user, system and admin flag; restart a hung pntview or redeploy pntview.exe |
+| Screen and input | Capture a JPEG frame, click and double-click, move pointer, wheel, drag, keys and chords, Unicode character-by-character typing |
+| Command execution | Run cmd without a window, launch a program or file with optional exit-code wait |
+| Processes | List processes, kill by name, process tree with parent-child relations and root filtering |
+| Files | List directories, read and write text, delete, import/export between Windows and the phone, zip and unzip (uses 7z.exe when 7-Zip is installed) |
+| Compilers and builds | One-click deploy of 11 official ARM64 Windows toolchains: zig, go, rust, dotnet, java, node, python, bun, deno, llvm-mingw, msys2; persistent background compile with tail logs, continue waiting or close |
+| System info | Enumerate all environment variables, disk size and free space, hostname and all IPv4/IPv6 addresses, uptime |
+| Registry | Enumerate, read, write and delete values under HKLM, HKCU, HKCR and HKU, supporting sz, expand_sz, dword, qword and binary |
+| Window management | Enumerate top-level windows (handle, pid, visibility, class, title, rect), move, set or clear topmost, hide/minimize/maximize/restore, WM_CLOSE, rename title |
+| Networking | Extended TCP/UDP connection tables with pid and process name, HTTP capture proxy (plain HTTP logs method and URL and forwards; HTTPS logs CONNECT/SNI) |
+| Memory and clipboard | Search literal ASCII or UTF-16LE strings in a target process's memory and return hit addresses; read and write the Windows clipboard |
+| Display config and LAN viewing | Change port, key, fps, quality and max screenshot width, generate a random key; forward the stream to the LAN with a one-time access key |
 
-## Requirements
+### Unified panel
 
-1. **AndVM** ([andvm.cn/app](https://andvm.cn/app)): boot a VM, enable ADB in Settings → Debug, note `127.0.0.1:NNNNN` (changes on every restart).
-2. **Magisk root** inside the VM: grant **Shell** in Magisk → Superuser. Root shell and Shot setup need it; `vm_android_shell` falls back to non-root if `su` fails.
-3. **Shot.apk** (bundled): AndVM's image lacks the `gralloc mapper`, so `screencap` aborts. Shot uses `AccessibilityService.takeScreenshot()` instead. Run `vm_android_shot_setup()`.
-4. **PocketNT Windows**: `pntview.exe` / `pntwatch.exe` under `D:\PocketNT`, default port 8590.
+The VM Bridge panel has an AndVM Android section and a PocketNT Windows section, bilingual, showing live connection status, permissions, ports and LAN state.
 
-## Install
+The Android section shows root permission and current adb port, with a port input, save button and scan refresh.
 
-```bash
-dsh plugin --profile web add dshgo-vmbridge
-# or
-curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
-```
+The Windows section shows pntview status, user and system, port and LAN state, with a port input, save button, copy LAN viewing link and refresh.
 
-Then **Settings → Engine → Restart engine** in the app and open the **VM Bridge** panel.
+LAN links carry a random key generated on each plugin start and never written to disk. Android LAN viewing was removed; only Windows provides a web viewer.
+
+## Path
+
+AI calls vm_android_* or vm_windows_* tools into dshgo-vmbridge running in proot Ubuntu.
+
+Android branch: adb fork-server (127.0.0.1:5037) to 127.0.0.1:port to the AndVM guest adbd.
+
+Windows branch: HTTP with X-Pnt-Key to 127.0.0.1:8590 to pntview.exe on Windows.
 
 ## Quick start
 
-```
-vm_android_status()                  # check adb state first
-# enter the AndVM debug port in the panel and tap Save port, or:
-vm_android_connect_adb(scan=true)
-vm_android_shot_setup()              # install Shot and self-test capture
-vm_android_screen()                  # numbered element list
-vm_android_tap(id=3)
-vm_android_shell(sh="dumpsys battery | grep level")
+1. Ask the AI for Android status: vm_android_status
+2. Enter the port shown on the AndVM debug page in the panel and click save port, or ask the AI to scan: vm_android_connect_adb(scan=true)
+3. Install Shot.apk and self-check: vm_android_shot_setup
+4. Read and interact: vm_android_screen, vm_android_tap(id=3), vm_android_shell(sh="dumpsys battery | grep level")
+5. Windows side: vm_windows_status, vm_windows_snap
 
-vm_windows_status()                  # Windows side
-vm_windows_snap()
-```
+## Prerequisites
 
-## Tools (58)
+### AndVM Android
 
-- **Android (29)**: `vm_android_status`, `vm_android_devices`, `vm_android_connect_adb`, `vm_android_screen`, `vm_android_ui`, `vm_android_screenshot`, `vm_android_shots`, `vm_android_current`, `vm_android_activity`, `vm_android_tap`, `vm_android_click`, `vm_android_swipe`, `vm_android_key`, `vm_android_text`, `vm_android_apps`, `vm_android_start`, `vm_android_install_apk`, `vm_android_uninstall_apk`, `vm_android_apk_info`, `vm_android_shell`, `vm_android_file_push`, `vm_android_file_pull`, `vm_android_shot_setup`, `vm_android_batch_install`, `vm_android_batch_tap`, `vm_android_batch_screenshot`, `vm_android_batch_shell`, `vm_android_install_andvm`, `vm_android_install_android17`.
-- **Windows (35)**: `vm_windows_status`, `vm_windows_revive`, `vm_windows_deploy`, `vm_windows_apk`, `vm_windows_image`, `vm_windows_help`, `vm_windows_jobs`, `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text`, `vm_windows_exec`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_proc`, `vm_windows_run`, `vm_windows_compile`, `vm_windows_zip`, `vm_windows_ls`, `vm_windows_delete`, `vm_windows_read`, `vm_windows_write`, `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key`, `vm_windows_log`.
+Install AndVM (com.lerist.andvm) and boot into the system. In the guest go to Settings → Debug → Enable ADB. The local address 127.0.0.1:NNNNN on the debug page is the port, and it changes on every reboot. The plugin only drives the VM; it does not provide one. Ask the AI to call vm_android_install_andvm to download it.
 
-Each single-VM tool accepts an optional `device` (name / port / serial). Omit it for a single VM, or to target the last-used VM when several are registered.
+### Magisk root
 
-## LAN viewer (Windows)
+vm_android_shell defaults to su -c, and Shot accessibility setup also needs root inside the guest. Go to Magisk → Superuser → grant Shell. When su fails the tools fall back to a plain shell.
 
-- Listens on `0.0.0.0:8591` (auto-increments if busy), random key per start, never written to disk.
-- Quality controls: **fps** (5–30), **quality** (30/50/70/90), **resolution** (640 / 960 / 1280 / native), applied live via `/config`.
-- **Zoom** (`−` / `+` / Fit, double-click for 2×), with pointer coordinates inverse-scaled so clicks stay accurate.
-- Full input: `⌨` toggle bottom bar, right-click, wheel, Enter/Esc/Bksp/Tab/Win.
-- Whitelist only: `/`, `/stream`, `/snap.jpg`, `/input`, `/config`, `/status`. The local `pntview` key is never exposed.
+### Shot.apk
+
+AndVM images lack a gralloc mapper, so screencap aborts. Shot.apk is about 17 KB and bypasses gralloc with accessibility takeScreenshot. Let the plugin install it via vm_android_shot_setup; pass devices to install on several VMs at once.
+
+### PocketNT Windows
+
+Install PocketNT's Windows 11 on Arm environment. pntview.exe starts automatically alongside pntwatch.exe on boot, default port 8590, config at D:\PocketNT\pntview.conf. If it hangs, call vm_windows_revive or vm_windows_deploy(target="pntview").
+
+The new pntview.exe (306688 bytes, since 2026-12-31) provides the new endpoints for registry, window management, system info, process tree, connection tables, memory string search and clipboard.
+
+## Install
+
+dsh plugin --profile web add dshgo-vmbridge
+
+Or use the one-liner to pull the latest from GitHub:
+
+curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
+
+Then in the App go to Settings → Engine → Restart Engine and open the VM Bridge panel. Editing plugin code without taking effect also requires an engine restart, since the running engine caches old modules.
+
+## Tool list
+
+63 tools total: 29 Android, 34 Windows.
+
+### Android (29)
+
+| Category | Tools |
+|---|---|
+| Connection | vm_android_status, vm_android_devices, vm_android_connect_adb |
+| Observation | vm_android_screen, vm_android_ui, vm_android_screenshot, vm_android_shots, vm_android_current, vm_android_activity |
+| Interaction | vm_android_tap, vm_android_click, vm_android_swipe, vm_android_key, vm_android_text |
+| Apps | vm_android_apps, vm_android_start, vm_android_install_apk, vm_android_uninstall_apk, vm_android_apk_info |
+| Shell and files | vm_android_shell, vm_android_file_push, vm_android_file_pull, vm_android_shot_setup |
+| Batch | vm_android_batch_install, vm_android_batch_tap, vm_android_batch_screenshot, vm_android_batch_shell |
+| Downloads | vm_android_install_andvm, vm_android_install_android17 |
+
+Every single-device tool accepts an optional device parameter (name, port or serial) to choose a target; omit it to use the last used device.
+
+### Windows (34)
+
+| Category | Tools |
+|---|---|
+| Status and deployment | vm_windows_status, vm_windows_revive, vm_windows_deploy, vm_windows_help, vm_windows_jobs, vm_windows_apk, vm_windows_image |
+| Screen and input | vm_windows_snap, vm_windows_tap, vm_windows_move, vm_windows_wheel, vm_windows_drag, vm_windows_key, vm_windows_text |
+| Commands and processes | vm_windows_exec, vm_windows_run, vm_windows_proc, vm_windows_proctree, vm_windows_log, vm_windows_compile |
+| Files | vm_windows_ls, vm_windows_read, vm_windows_write, vm_windows_delete, vm_windows_upload, vm_windows_download, vm_windows_zip |
+| System and network | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard |
+
+## LAN viewing
+
+Click copy LAN viewing link in the panel to get a keyed URL, then open it in a browser on the same LAN.
+
+The service listens on 0.0.0.0:8591 (auto-increments if occupied), with a random key generated on every start and never written to disk. The viewer supports fps 5-30, quality 30/50/70/90 and resolution 640 / 960 / 1280 / native, applied live to pntview.exe through /config. Zoom supports minus, plus and fit, double-click for 2x, and click coordinates are remapped after zooming. Full mouse and keyboard are included with a collapsible bottom bar, right click, wheel and Enter, Esc, Bksp, Tab and Win. Only the whitelist paths /, /stream, /snap.jpg, /input, /config and /status are allowed, and pntview's local key is never exposed.
 
 ## Android one-click downloads
 
-`vm_android_install_andvm` (1–32 threads) and `vm_android_install_android17` (1–64 threads) resolve signed URLs and download in a background worker to `/sdcard/Download/DSH-Go` with `op=start|status|cancel`.
+vm_android_install_andvm downloads the AndVM APK in the background, resolving the latest version dynamically from andvm.cn/app, with 1-32 threads.
+
+vm_android_install_android17 downloads the Android 17 system image in the background with 1-64 threads.
+
+Default destination is /sdcard/Download/DSH-Go. op=start launches, op=status checks progress, op=cancel aborts and cleans partial chunks. A separate worker keeps the main process unblocked.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Can't connect to `127.0.0.1:NNNNN` | AndVM restarted; enter the new port or tap Refresh |
-| `unauthorized` | Accept USB debugging in the VM, check "Always allow" |
-| `Root: non-root` | Magisk → Superuser → grant Shell |
-| Screenshot fails | `vm_android_shot_setup(reinstall=true)` or enable Shot accessibility manually |
-| Windows offline | `vm_windows_revive()`, or `vm_windows_deploy(target="pntview")` |
-| Panel unchanged after update | Restart engine (running engine caches old modules) |
+| Cannot connect to 127.0.0.1:NNNNN | AndVM changed its port after reboot. Copy the new port from the debug page into the panel, or click refresh |
+| unauthorized | Tap Allow USB Debugging on the guest screen and check Always allow |
+| offline | Toggle Enable ADB off and on inside AndVM |
+| Permission: non-root | Magisk → Superuser → grant Shell |
+| Screenshot fails | vm_android_shot_setup(reinstall=true); otherwise enable Shot manually in Settings → Accessibility |
+| Windows not connected | vm_windows_revive; if heartbeat stopped wait for pntwatch.exe to relaunch it, or vm_windows_deploy(target="pntview") |
+| Panel unchanged after edit | App → Settings → Engine → Restart Engine (the running engine caches old modules) |
 
-### Compiler deployment & persistent builds
+## Source layout
 
-`vm_windows_deploy target=<compiler>` installs 11 deduplicated ARM64 Windows official compiler toolchains, downloading and extracting them (7-Zip for zip):
-`zig`, `go`, `rust`, `dotnet`, `java`, `node`, `python`, `bun`, `deno`, `llvm-mingw`, `msys2`.
-`vm_windows_zip op=unzip` uses 7-Zip when available, otherwise falls back to `tar.exe` and warns that large archives may be incomplete.
+lib/index.js assembles the panel and starts the Windows LAN proxy.
 
-`vm_windows_compile` runs a persistent background build: on `timeout` it returns the last 10 log lines, `continue=true, timeout=xxx` keeps waiting on the same process, and `continue=close` returns the full log and stops the compiler (in a new task, it stops the current build).
+lib/android.js holds the 29 Android tools over the adb fork-server path.
 
-### System & process (new pntview endpoints)
+lib/android_install.js holds the AndVM and Android 17 download tools.
 
-`vm_windows_sysinfo` (env / disks / net / uptime), `vm_windows_registry` (read/write/delete, HKLM/HKCU/HKCR/HKU), `vm_windows_windows` (list/move/top/show/close/title), `vm_windows_net` (TCP/UDP connection tables + HTTP capture proxy), `vm_windows_proctree` (process tree), `vm_windows_strings` (string search in target process memory, ascii/u16), `vm_windows_clipboard` (read/write). Requires the new pntview.exe (306688 bytes, since 2026-12-31).
+lib/android_worker.mjs is the multi-threaded chunk download worker.
+
+lib/windows.js holds the 34 Windows tools over the pntview HTTP path.
+
+lib/lan.js is the Windows LAN proxy and viewer HTML.
+
+lib/state.js handles shared state and legacy migration.
+
+assets contains pntview.exe, pntwatch.exe and 7-Zip ARM64; Shot.apk is the accessibility screenshot helper.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT
