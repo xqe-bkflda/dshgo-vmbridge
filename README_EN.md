@@ -1,10 +1,10 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.2.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.3.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-One plugin controls both the AndVM Android virtual machine and the PocketNT Windows 11 virtual machine on your phone. 63 AI tools plus a unified panel: 29 for Android, 34 for Windows.
+One plugin controls both the AndVM Android virtual machine and the PocketNT Windows 11 virtual machine on your phone. 67 AI tools plus a unified panel: 29 for Android, 38 for Windows.
 
 This is a local phone-side plugin for DSH Go, not a Cordis bundle and not a desktop plugin. The phone itself has no root, so AndVM runs a rooted Android guest; the plugin runs inside DSH's proot Ubuntu, drives Android through adb, and drives PocketNT Windows through HTTP to pntview.exe.
 
@@ -85,7 +85,7 @@ AndVM images lack a gralloc mapper, so screencap aborts. Shot.apk is about 17 KB
 
 Install PocketNT's Windows 11 on Arm environment. pntview.exe starts automatically alongside pntwatch.exe on boot, default port 8590, config at D:\PocketNT\pntview.conf. If it hangs, call vm_windows_revive or vm_windows_deploy(target="pntview").
 
-The new pntview.exe (306688 bytes, since 2026-12-31) provides the new endpoints for registry, window management, system info, process tree, connection tables, memory string search and clipboard.
+The new pntview.exe (329728 bytes, since 2027-01-01) provides endpoints for registry, forged window messages (op=msg / msglist), system info, process tree, connection tables, memory string search, clipboard, directory watching, a full process-injection toolkit (memory read/write, CE-style scanning, pointer chains, shellcode and DLL injection, GetTickCount64 time-freeze hook) and autorun persistence (Run keys / IFEO / AppInit_DLLs / proxy DLL template).
 
 ## Install
 
@@ -99,7 +99,7 @@ Then in the App go to Settings → Engine → Restart Engine and open the VM Bri
 
 ## Tool list
 
-63 tools total: 29 Android, 34 Windows.
+67 tools total: 29 Android, 38 Windows.
 
 ### Android (29)
 
@@ -124,6 +124,14 @@ Every single-device tool accepts an optional device parameter (name, port or ser
 | Commands and processes | vm_windows_exec, vm_windows_run, vm_windows_proc, vm_windows_proctree, vm_windows_log, vm_windows_compile |
 | Files | vm_windows_ls, vm_windows_read, vm_windows_write, vm_windows_delete, vm_windows_upload, vm_windows_download, vm_windows_zip |
 | System and network | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard |
+
+### Process injection and persistence
+
+vm_windows_inject performs the full memory toolkit on a target process: enumerate modules and threads, read and write memory, CE-style value scanning (first / filter / reset), pointer-chain dereference, shellcode and DLL injection via APC, committed-page listing, region release, hookinfo function-head dump, and timehook to freeze the target's time or patch any address.
+
+vm_windows_persist enumerates and writes autoruns: HKCU/HKLM Run keys, IFEO Debugger, AppInit_DLLs, and returns a compilable proxy DLL source template.
+
+vm_windows_fs_watch watches a directory with ReadDirectoryChangesW, with wildcard filter, subtree option and a 1000-event ring.
 
 ## LAN viewing
 
@@ -161,7 +169,7 @@ lib/android_install.js holds the AndVM and Android 17 download tools.
 
 lib/android_worker.mjs is the multi-threaded chunk download worker.
 
-lib/windows.js holds the 34 Windows tools over the pntview HTTP path.
+lib/windows.js holds the 38 Windows tools over the pntview HTTP path.
 
 lib/lan.js is the Windows LAN proxy and viewer HTML.
 
