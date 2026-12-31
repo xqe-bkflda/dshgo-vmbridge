@@ -139,15 +139,23 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 每个单机工具都接受可选 `device`（名字 / 端口 / serial），多实例时用来指定目标；不填用最后使用的那台。
 
-### Windows（28）
+### Windows（29）
 
 | 类别 | 工具 |
 |---|---|
 | 状态与部署 | `vm_windows_status`, `vm_windows_revive`, `vm_windows_deploy`, `vm_windows_help`, `vm_windows_jobs`, `vm_windows_apk`, `vm_windows_image` |
 | 屏幕与输入 | `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text` |
-| 命令与进程 | `vm_windows_exec`, `vm_windows_run`, `vm_windows_proc`, `vm_windows_log` |
+| 命令与进程 | `vm_windows_exec`, `vm_windows_run`, `vm_windows_proc`, `vm_windows_log`, `vm_windows_compile` |
 | 文件 | `vm_windows_ls`, `vm_windows_read`, `vm_windows_write`, `vm_windows_delete`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_zip` |
 | 配置与网络 | `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key` |
+
+### 编译器部署与持久编译
+
+`vm_windows_deploy target=<编译器>` 支持 11 个 ARM64 Windows 官方源，自动下载并解压（zip 用 7-Zip）：
+`zig`、`go`、`rust`、`dotnet`、`java`、`node`、`python`、`bun`、`deno`、`llvm-mingw`、`msys2`。
+`vm_windows_zip op=unzip` 检测到 7-Zip 时自动用 7z.exe，否则用 tar.exe 并提醒文件可能不完整。
+
+`vm_windows_compile` 是持久后台编译：`timeout` 到后回传最近 10 行日志，传 `continue=true, timeout=xxx` 等待原进程继续，传 `continue=close` 回传完整日志并结束编译器（新任务里传则直接结束当前编译）。
 
 ## 局域网观看
 
