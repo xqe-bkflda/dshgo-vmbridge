@@ -1,10 +1,10 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.2.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.3.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。63 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 34 个。
+一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。67 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 38 个。
 
 这是 DSH Go 的手机端本地插件，不是 Cordis bundle，也不是桌面端插件。手机本身没有 root，靠 AndVM 开一台带 Magisk root 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 PocketNT Windows 的 pntview.exe。
 
@@ -85,7 +85,7 @@ AndVM 镜像缺 gralloc mapper，screencap 会直接 abort。Shot.apk 约 17 KB�
 
 装 PocketNT 的 Windows 11 on Arm 环境，开机后 pntview.exe 自动随 pntwatch.exe 启动，默认端口 8590，配置在 D:\PocketNT\pntview.conf。挂了可以调 vm_windows_revive，或 vm_windows_deploy(target="pntview") 重新部署。
 
-新版 pntview.exe（306688 字节，2026-12-31 起）提供注册表、窗口管理、系统信息、进程树、连接表、内存字符串、剪贴板这些新端点。
+新版 pntview.exe（329728 字节，2027-01-01 起）提供注册表、窗口消息伪造（op=msg / msglist）、系统信息、进程树、连接表、内存字符串搜索、剪贴板、文件监视、进程注入全家桶（读写内存、CE 式扫描、指针链、shellcode 与 DLL 注入、GetTickCount64 时间冻结 hook）、自启动持久化（Run 键 / IFEO / AppInit_DLLs / 代理 DLL 模板）这些端点。
 
 ## 安装
 
@@ -99,7 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 ## 工具清单
 
-共 63 个，Android 29 个，Windows 34 个。
+共 67 个，Android 29 个，Windows 38 个。
 
 ### Android（29）
 
@@ -123,7 +123,15 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 | 屏幕与输入 | vm_windows_snap, vm_windows_tap, vm_windows_move, vm_windows_wheel, vm_windows_drag, vm_windows_key, vm_windows_text |
 | 命令与进程 | vm_windows_exec, vm_windows_run, vm_windows_proc, vm_windows_proctree, vm_windows_log, vm_windows_compile |
 | 文件 | vm_windows_ls, vm_windows_read, vm_windows_write, vm_windows_delete, vm_windows_upload, vm_windows_download, vm_windows_zip |
-| 系统与网络 | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard |
+| 系统与网络 | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard, vm_windows_inject, vm_windows_persist, vm_windows_fs_watch |
+
+### 进程注入与持久化
+
+vm_windows_inject 在目标进程上做全套内存操作：枚举模块与线程、读写内存、CE 式数值扫描（first / filter / reset）、指针链解引用、shellcode 与 DLL 注入（APC）、查看提交页、释放区域、hookinfo 读函数头、timehook 冻结目标进程时间或任意地址打补丁。
+
+vm_windows_persist 列举与写入自启动：HKCU/HKLM Run 键、IFEO Debugger、AppInit_DLLs，并返回可编译的代理 DLL 源码模板。
+
+vm_windows_fs_watch 用 ReadDirectoryChangesW 监视目录文件变化，支持通配符过滤、含子目录、环形 1000 条事件。
 
 ## 局域网观看
 
@@ -161,7 +169,7 @@ lib/android_install.js AndVM 与 Android 17 下载工具。
 
 lib/android_worker.mjs 多线程分片下载 worker。
 
-lib/windows.js 34 个 Windows 工具，pntview HTTP 链路。
+lib/windows.js 38 个 Windows 工具，pntview HTTP 链路。
 
 lib/lan.js Windows 局域网代理与观看页 HTML。
 
