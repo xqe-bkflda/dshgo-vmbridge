@@ -62,10 +62,10 @@ vm_windows_status()                  # Windows side
 vm_windows_snap()
 ```
 
-## Tools (57)
+## Tools (58)
 
 - **Android (29)**: `vm_android_status`, `vm_android_devices`, `vm_android_connect_adb`, `vm_android_screen`, `vm_android_ui`, `vm_android_screenshot`, `vm_android_shots`, `vm_android_current`, `vm_android_activity`, `vm_android_tap`, `vm_android_click`, `vm_android_swipe`, `vm_android_key`, `vm_android_text`, `vm_android_apps`, `vm_android_start`, `vm_android_install_apk`, `vm_android_uninstall_apk`, `vm_android_apk_info`, `vm_android_shell`, `vm_android_file_push`, `vm_android_file_pull`, `vm_android_shot_setup`, `vm_android_batch_install`, `vm_android_batch_tap`, `vm_android_batch_screenshot`, `vm_android_batch_shell`, `vm_android_install_andvm`, `vm_android_install_android17`.
-- **Windows (28)**: `vm_windows_status`, `vm_windows_revive`, `vm_windows_deploy`, `vm_windows_apk`, `vm_windows_image`, `vm_windows_help`, `vm_windows_jobs`, `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text`, `vm_windows_exec`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_proc`, `vm_windows_run`, `vm_windows_zip`, `vm_windows_ls`, `vm_windows_delete`, `vm_windows_read`, `vm_windows_write`, `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key`, `vm_windows_log`.
+- **Windows (29)**: `vm_windows_status`, `vm_windows_revive`, `vm_windows_deploy`, `vm_windows_apk`, `vm_windows_image`, `vm_windows_help`, `vm_windows_jobs`, `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text`, `vm_windows_exec`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_proc`, `vm_windows_run`, `vm_windows_compile`, `vm_windows_zip`, `vm_windows_ls`, `vm_windows_delete`, `vm_windows_read`, `vm_windows_write`, `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key`, `vm_windows_log`.
 
 Each single-VM tool accepts an optional `device` (name / port / serial). Omit it for a single VM, or to target the last-used VM when several are registered.
 
@@ -91,6 +91,14 @@ Each single-VM tool accepts an optional `device` (name / port / serial). Omit it
 | Screenshot fails | `vm_android_shot_setup(reinstall=true)` or enable Shot accessibility manually |
 | Windows offline | `vm_windows_revive()`, or `vm_windows_deploy(target="pntview")` |
 | Panel unchanged after update | Restart engine (running engine caches old modules) |
+
+### Compiler deployment & persistent builds
+
+`vm_windows_deploy target=<compiler>` installs 11 deduplicated ARM64 Windows official compiler toolchains, downloading and extracting them (7-Zip for zip):
+`zig`, `go`, `rust`, `dotnet`, `java`, `node`, `python`, `bun`, `deno`, `llvm-mingw`, `msys2`.
+`vm_windows_zip op=unzip` uses 7-Zip when available, otherwise falls back to `tar.exe` and warns that large archives may be incomplete.
+
+`vm_windows_compile` runs a persistent background build: on `timeout` it returns the last 10 log lines, `continue=true, timeout=xxx` keeps waiting on the same process, and `continue=close` returns the full log and stops the compiler (in a new task, it stops the current build).
 
 ## License
 
