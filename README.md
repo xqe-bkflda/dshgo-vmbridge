@@ -139,7 +139,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 每个单机工具都接受可选 `device`（名字 / 端口 / serial），多实例时用来指定目标；不填用最后使用的那台。
 
-### Windows（29）
+### Windows（35）
 
 | 类别 | 工具 |
 |---|---|
@@ -147,7 +147,11 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 | 屏幕与输入 | `vm_windows_snap`, `vm_windows_tap`, `vm_windows_move`, `vm_windows_wheel`, `vm_windows_drag`, `vm_windows_key`, `vm_windows_text` |
 | 命令与进程 | `vm_windows_exec`, `vm_windows_run`, `vm_windows_proc`, `vm_windows_log`, `vm_windows_compile` |
 | 文件 | `vm_windows_ls`, `vm_windows_read`, `vm_windows_write`, `vm_windows_delete`, `vm_windows_upload`, `vm_windows_download`, `vm_windows_zip` |
-| 配置与网络 | `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key` |
+| 配置与网络 | `vm_windows_config`, `vm_windows_lan`, `vm_windows_lan_key`, `vm_windows_sysinfo`, `vm_windows_registry`, `vm_windows_windows`, `vm_windows_net`, `vm_windows_proctree`, `vm_windows_strings`, `vm_windows_clipboard` |
+
+### 系统与进程（pntview 新端点）
+
+`vm_windows_sysinfo`（env / disks / net / uptime）、`vm_windows_registry`（读写删注册表，HKLM/HKCU/HKCR/HKU）、`vm_windows_windows`（枚举/移动/置顶/显示/关闭/改标题）、`vm_windows_net`（TCP/UDP 连接表 + HTTP 抓包代理）、`vm_windows_proctree`（进程树）、`vm_windows_strings`（目标进程内存字符串搜索，ascii/u16）、`vm_windows_clipboard`（读写剪贴板）。需要新版 pntview.exe（306688 字节，2026-12-31 起）。
 
 ### 编译器部署与持久编译
 
