@@ -1,80 +1,67 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.7.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.8.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-手机里跑两台虚拟机，一个插件全接管：**AndVM Android** + **PocketNT Windows 11 on Arm**。18 个分组 AI 工具、统一原生面板、带密钥的局域网观看，还能从电脑上的 DSH 跨机控制。
+**手机上装个 DSH Go 插件，就能让 AI 直接操控手机里的两台虚拟机。**
 
-不是 Cordis bundle，也不是桌面端插件。手机没有 root，靠 AndVM 开带 Magisk 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 Windows 里的 `pntview.exe`。
+- **AndVM Android**（带 Magisk root）—— 读屏、点击、打字、装 App、跑 root 命令、截屏
+- **PocketNT Windows 11 on Arm** —— 看投屏、键鼠输入、cmd、文件、编译、进程与内存
+
+主场景是**手机上的 DSH 控制手机上的虚拟机**，零配置，装完就能用。也支持电脑上的 DSH 通过局域网接管手机里的虚拟机（见「跨机控制」）。
+
+不是 Cordis bundle，也不是桌面端插件。手机本身没有 root，靠 AndVM 开一台带 Magisk 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 Windows 里的 `pntview.exe`。
 
 ```text
-                 ┌──────────────────────────────────────┐
-  电脑上的 DSH ──►│  dshgo-vmbridge（手机 proot Ubuntu）  │
-  局域网 IP:端口  │  Android: adb  │  Windows: HTTP      │
-                 └───────┬────────────────┬─────────────┘
-                         ▼                ▼
-                  AndVM Android     PocketNT Windows 11
-                  (Magisk root)     (pntview.exe)
+        ┌───────────────────────────────────────────────┐
+        │            手机（Android）                     │
+        │  ┌─────────────────────────────────────────┐  │
+        │  │  DSH Go → proot Ubuntu → dshgo-vmbridge │  │
+        │  │        │ adb              │ HTTP         │  │
+        │  │        ▼                  ▼              │  │
+        │  │  AndVM Android     PocketNT Windows 11  │  │
+        │  └─────────────────────────────────────────┘  │
+        └───────────────────────────────────────────────┘
+                  ▲ 可选：电脑上的 DSH 经局域网接入
 ```
 
-## 亮点
+## 装完就能用
 
-- **跨机控制**：Android 和 Windows 都支持 `IP:端口`。电脑上的 DSH 装同一插件，填手机局域网地址，就能直接操控手机里的两台虚拟机。
-- **18 个分组工具**：原来 71 个细粒度工具按功能合成 18 个，每个用 `op` 选具体操作，模型上下文占用降一大截，能力一个没少。
-- **双端面板**：DSH Go 原生面板 + DSH 本体 Web 设置页，中英双语，实时状态、地址保存、局域网链接一键复制。
-- **加密局域网观看**：Windows 投屏和 Android 投屏都能转发到局域网，带每次启动随机生成的密钥，不落盘。
-
-## 快速开始
+1. 装插件，重启引擎：
 
 ```bash
 dsh plugin --profile web add dshgo-vmbridge
 ```
 
-装完到 **设置 → 引擎 → 重启引擎**，打开「虚拟机桥」面板。或者一键脚本拉最新版：
+装完到 **设置 → 引擎 → 重启引擎**，打开「虚拟机桥」面板。或者一键脚本：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
 ```
 
-然后直接对 AI 说：
+2. 手机上准备虚拟机（只做一次）：
+
+| 虚拟机 | 准备 |
+|---|---|
+| AndVM Android | 装 AndVM（`com.lerist.andvm`），开机进系统 → 设置 → 调试 → 启用 ADB，记下调试页显示的 `127.0.0.1:NNNNN`。到 Magisk → 超级用户 → 给 Shell 授权。 |
+| PocketNT Windows | 装 PocketNT 的 Windows 11 on Arm，开机后 `pntwatch.exe` 自动拉起 `pntview.exe`（默认端口 8590）。 |
+
+3. 在「虚拟机桥」面板里填地址点保存（Android 填调试页端口，Windows 填 8590），然后直接对 AI 说话：
 
 ```text
 看一下 Android 状态
 截个图
+在 Android 里打开设置，把电池电量读出来
 看看 Windows 投屏
+在 Windows 里跑一下 ver
 ```
 
-工具调用示例（18 个分组工具，op 选操作）：
+AI 会自己调用下面的工具，不用你记命令。
 
-```js
-vm_android_device(op="status")
-vm_android_device(op="connect", addr="192.168.1.36:38881", name="lan")
-vm_android_screen(op="screen")
-vm_android_input(op="tap", id=3)
-vm_android_shell(sh="dumpsys battery | grep level")
-vm_windows_manage(op="status")
-vm_windows_file(op="read", path="D:\\PocketNT\\pntview.conf")
-vm_windows_exec(cmd="ver")
-```
+## 工具（18 个分组，op 选操作）
 
-## 跨机控制（电脑 DSH → 手机虚拟机）
-
-手机上手动开启两处的局域网服务：
-
-| 端 | 怎么开 | 面板/工具里填 |
-|---|---|---|
-| AndVM Android | 设置 → 调试 → 启用 ADB 无线调试，调试页会显示 `IP:端口`（重启会变） | `vm_android_device(op="connect", addr="192.168.1.36:38881")` 或面板 Android 地址框 |
-| PocketNT Windows | `pntview.conf` 里 `host=0.0.0.0`（新版默认），端口 8590 | `vm_windows_manage(op="config", host="0.0.0.0", remote_host="192.168.1.36")` 或面板 Windows 地址框 |
-
-电脑上的 DSH 装同一版插件，把上面两个地址填进去即可。所有 `vm_*` 工具都接受 `device` 参数（名字、端口或 `IP:端口`）指定目标，多机批量用 `vm_android_batch`。
-
-`vm_windows_config` 的两个 host 参数区别：
-
-- `host`：写进 `D:\PocketNT\pntview.conf`，决定 `pntview.exe` 监听哪个网卡（默认 `0.0.0.0`，可写指定网卡 IP）。
-- `remote_host`：写进插件状态，决定插件连哪个地址（同机用 `127.0.0.1`，跨机填手机局域网 IP；也可用环境变量 `VMBRIDGE_WIN_HOST` 覆盖）。
-
-## 工具清单（18 个）
+原来 71 个细粒度工具按功能合成 18 个，每个用 `op` 选具体操作，模型上下文占用降一大截，能力一个没少。
 
 ### Android（8 个）
 
@@ -89,7 +76,15 @@ vm_windows_exec(cmd="ver")
 | `vm_android_batch` | `install` `tap` `screenshot` `shell` | 多机批量装包、点击、截图、跑 shell |
 | `vm_android_install` | `andvm` `android17` | 后台多线程下载 AndVM APK 与 Android 17 镜像 |
 
-截图走 `adb -s <serial> exec-out screencap -p`，PNG 二进制直回本机，不在 guest 落文件；`vm_android_screen(op="shots")` 或截图工具传 `scale` / `format` / `quality` 可在宿主端缩小或转 JPEG（零依赖，`node:zlib`）。
+```js
+vm_android_device(op="status")
+vm_android_screen(op="screen")          // 带编号的元素树
+vm_android_input(op="tap", id=3)        // 点编号 3
+vm_android_input(op="text", text="你好")
+vm_android_shell(sh="dumpsys battery | grep level")
+```
+
+截图走 `adb -s <serial> exec-out screencap -p`，PNG 二进制直回本机，不在 guest 落文件；截图工具传 `scale` / `format` / `quality` 可在宿主端缩小或转 JPEG（零依赖，`node:zlib`）。
 
 ### Windows（10 个）
 
@@ -106,6 +101,14 @@ vm_windows_exec(cmd="ver")
 | `vm_windows_sys` | `info` `clipboard` `registry` `windows` `net` `fs_watch` | 系统信息与磁盘、剪贴板、注册表、窗口管理、连接表、目录监视 |
 | `vm_windows_advanced` | `strings` `inject` `persist` `spoof` `api` `uninstall` | 进程内存与注入、自启动持久化、伪装环境、Win32 API 直调、卸载器 |
 
+```js
+vm_windows_manage(op="status")
+vm_windows_snap()
+vm_windows_input(op="tap", x=100, y=100)
+vm_windows_exec(cmd="ver")
+vm_windows_file(op="read", path="D:\\PocketNT\\pntview.conf")
+```
+
 带嵌套 `op` 的原工具（如 `vm_windows_config`、`vm_windows_registry`、`vm_windows_api`、`vm_windows_inject`）用 `subop` 传原工具自身的 `op`：
 
 ```js
@@ -114,28 +117,37 @@ vm_windows_sys(op="registry", subop="read", path="HKCU\\Environment")
 vm_windows_advanced(op="api", subop="probe", dll="user32.dll", func="MessageBoxW")
 ```
 
-### 能力细节
+### Windows 能力细节
 
-- **进程注入与内存**（`vm_windows_advanced(op="inject")`）：枚举模块线程、读写内存、CE 式数值扫描、指针链解引用、shellcode 与 DLL 注入、hookinfo 读函数头、timehook 冻结时间或任意地址打补丁。
-- **持久化与文件监视**（`op="persist"`、`vm_windows_sys(op="fs_watch")`）：Run 键、IFEO Debugger、AppInit_DLLs、代理 DLL 模板；`ReadDirectoryChangesW` 监视目录变化。
+- **进程注入与内存**（`op="inject"`）：枚举模块线程、读写内存、CE 式数值扫描、指针链解引用、shellcode 与 DLL 注入、hookinfo 读函数头、timehook 冻结时间或任意地址打补丁。
+- **持久化与文件监视**（`op="persist"`、`op="fs_watch"`）：Run 键、IFEO Debugger、AppInit_DLLs、代理 DLL 模板；`ReadDirectoryChangesW` 监视目录变化。
 - **隐藏手机环境**（`op="spoof"`）：把 19 处注册表值伪装成 Dell OptiPlex 7090，机器名随机 DESKTOP-D+四位数字；`D:\PocketNT\.spoo` 作开关，exe 启动自动执行，备份 `.spoo.bak` 可一键恢复。
 - **Win32 API / 卸载**（`op="api"` / `op="uninstall"`）：probe / list / call 直调 DLL 导出；Geek 式卸载器列举、扫残留、删残留、静默卸载。
 
-## 环境准备
+## 面板
 
-### AndVM Android
+「虚拟机桥」面板分 AndVM Android 和 PocketNT Windows 两段，中英双语，实时显示连接状态、权限、地址和局域网开关，提供地址输入、保存、刷新、复制局域网观看链接。
 
-装 AndVM（`com.lerist.andvm`）开机进系统，到 **设置 → 调试 → 启用 ADB**，调试页显示的 `127.0.0.1:NNNNN`（无线调试时为 `IP:NNNNN`）填进面板即可，每次重启都会变。插件只负责驱动，不提供虚拟机；也可让 AI 调 `vm_android_install(op="andvm")` 下载。
+- DSH Go 原生面板（`dshGo`）
+- DSH 本体 Web 设置页（`settings.section`，`lib/client.js`）
 
-### Magisk root
+局域网链接带每次插件启动生成的随机密钥，不落盘。
 
-`vm_android_shell` 默认 `su -c`。到 **Magisk → 超级用户 → 给 Shell 授权**。su 不通自动退回普通 shell。
+## 跨机控制（可选：电脑 DSH → 手机虚拟机）
 
-### PocketNT Windows
+默认不需要。想让电脑上的 DSH 接管手机里的虚拟机时再用：
 
-装 PocketNT 的 Windows 11 on Arm，开机后 `pntview.exe` 随 `pntwatch.exe` 自动启动，默认端口 8590，配置在 `D:\PocketNT\pntview.conf`（含 `host=0.0.0.0`）。挂了调 `vm_windows_manage(op="revive")`，或 `vm_windows_deploy(op="deploy", target="pntview")` 重新部署。
+| 端 | 手机上怎么开 | 电脑上填什么 |
+|---|---|---|
+| AndVM Android | 设置 → 调试 → 启用 ADB 无线调试，调试页显示 `IP:端口`（重启会变） | `vm_android_device(op="connect", addr="192.168.1.36:38881")` 或面板 Android 地址框 |
+| PocketNT Windows | `pntview.conf` 里 `host=0.0.0.0`（新版默认），端口 8590 | `vm_windows_manage(op="config", host="0.0.0.0", remote_host="192.168.1.36")` 或面板 Windows 地址框 |
 
-新版 `pntview.exe`（380928 字节）新增 `host=` 监听地址配置与 `PNTVIEW_HOST` 环境变量，支持局域网接入。
+电脑上的 DSH 装同一版插件，把上面两个地址填进去。所有 `vm_*` 工具都接受 `device` 参数（名字、端口或 `IP:端口`）指定目标，多机批量用 `vm_android_batch`。
+
+`vm_windows_config` 的两个 host 参数区别：
+
+- `host`：写进 `D:\PocketNT\pntview.conf`，决定 `pntview.exe` 监听哪个网卡（默认 `0.0.0.0`，可写指定网卡 IP）。
+- `remote_host`：写进插件状态，决定插件连哪个地址（同机 `127.0.0.1`，跨机填手机局域网 IP；也可用环境变量 `VMBRIDGE_WIN_HOST` 覆盖）。
 
 ## 局域网观看
 

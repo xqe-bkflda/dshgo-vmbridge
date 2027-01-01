@@ -1,31 +1,34 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.7.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.8.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-One plugin takes over both virtual machines on your phone: **AndVM Android** + **PocketNT Windows 11 on Arm**. 18 grouped AI tools, a unified native panel, key-protected LAN viewing, and cross-host control from a desktop DSH.
+**A DSH Go plugin on your phone that lets the AI drive the two virtual machines on that same phone.**
+
+- **AndVM Android** (with Magisk root) — read the screen, tap, type, install apps, run root commands, take screenshots
+- **PocketNT Windows 11 on Arm** — watch the stream, mouse and keyboard, cmd, files, compiling, processes and memory
+
+The main scenario is **DSH on the phone controlling the VMs on the phone** — zero setup, works right after install. A desktop DSH can also take over the phone's VMs over the LAN (see "Cross-host control").
 
 Not a Cordis bundle and not a desktop plugin. The phone itself has no root, so AndVM runs a rooted Android guest; the plugin runs inside DSH's proot Ubuntu, drives Android through adb, and drives PocketNT Windows through HTTP to `pntview.exe`.
 
 ```text
-                 ┌──────────────────────────────────────┐
-  Desktop DSH ──►│  dshgo-vmbridge (phone proot Ubuntu)  │
-  LAN IP:port    │  Android: adb  │  Windows: HTTP      │
-                 └───────┬────────────────┬─────────────┘
-                         ▼                ▼
-                  AndVM Android     PocketNT Windows 11
-                  (Magisk root)     (pntview.exe)
+        ┌───────────────────────────────────────────────┐
+        │            Phone (Android)                    │
+        │  ┌─────────────────────────────────────────┐  │
+        │  │  DSH Go → proot Ubuntu → dshgo-vmbridge │  │
+        │  │        │ adb              │ HTTP         │  │
+        │  │        ▼                  ▼              │  │
+        │  │  AndVM Android     PocketNT Windows 11  │  │
+        │  └─────────────────────────────────────────┘  │
+        └───────────────────────────────────────────────┘
+                  ▲ Optional: desktop DSH joins over LAN
 ```
 
-## Highlights
+## Up and running
 
-- **Cross-host control**: both Android and Windows accept `IP:port`. Install the same plugin on a desktop DSH, point it at the phone's LAN addresses, and drive both VMs from the computer.
-- **18 grouped tools**: the original 71 fine-grained tools are grouped by function, each selected with `op`, cutting model context overhead without losing any capability.
-- **Dual panel**: DSH Go native panel + DSH Web settings section, bilingual, with live status, address saving and one-click LAN link copy.
-- **Key-protected LAN viewing**: both Windows and Android streams can be forwarded to the LAN with a random key regenerated on each plugin start, never written to disk.
-
-## Quick start
+1. Install the plugin and restart the engine:
 
 ```bash
 dsh plugin --profile web add dshgo-vmbridge
@@ -37,44 +40,28 @@ Then **Settings → Engine → Restart engine** and open the "VM Bridge" panel. 
 curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
 ```
 
-Just tell the AI:
+2. Prepare the VMs on the phone (once):
+
+| VM | Preparation |
+|---|---|
+| AndVM Android | Install AndVM (`com.lerist.andvm`), boot into the system → Settings → Debug → Enable ADB, note the `127.0.0.1:NNNNN` shown on the debug page. In Magisk → Superuser, grant Shell. |
+| PocketNT Windows | Install PocketNT's Windows 11 on Arm; on boot `pntwatch.exe` starts `pntview.exe` (default port 8590). |
+
+3. Enter the addresses in the "VM Bridge" panel and save (Android: the debug-page port, Windows: 8590), then just talk to the AI:
 
 ```text
 Check Android status
 Take a screenshot
+Open Settings in Android and read the battery level
 Check Windows streaming
+Run ver in Windows
 ```
 
-Tool call examples (18 grouped tools, `op` selects the operation):
+The AI picks the right tools itself; you don't need to remember commands.
 
-```js
-vm_android_device(op="status")
-vm_android_device(op="connect", addr="192.168.1.36:38881", name="lan")
-vm_android_screen(op="screen")
-vm_android_input(op="tap", id=3)
-vm_android_shell(sh="dumpsys battery | grep level")
-vm_windows_manage(op="status")
-vm_windows_file(op="read", path="D:\\PocketNT\\pntview.conf")
-vm_windows_exec(cmd="ver")
-```
+## Tools (18 groups, pick an operation with op)
 
-## Cross-host control (desktop DSH → phone VMs)
-
-Enable LAN access on the phone:
-
-| Side | How | What to enter |
-|---|---|---|
-| AndVM Android | Settings → Debug → Enable ADB wireless debugging; debug page shows `IP:port` (changes on reboot) | `vm_android_device(op="connect", addr="192.168.1.36:38881")` or the Android address field in the panel |
-| PocketNT Windows | `host=0.0.0.0` in `pntview.conf` (default in newer builds), port 8590 | `vm_windows_manage(op="config", host="0.0.0.0", remote_host="192.168.1.36")` or the Windows address field in the panel |
-
-Install the same version of the plugin on the desktop DSH and enter those two addresses. Every `vm_*` tool accepts `device` (name, port or `IP:port`) to pick a target; use `vm_android_batch` for multi-VM operations.
-
-`vm_windows_config` has two host settings:
-
-- `host`: written to `D:\PocketNT\pntview.conf`, controls which interface `pntview.exe` binds (default `0.0.0.0`, or a specific local IP).
-- `remote_host`: stored in plugin state, controls which address the plugin connects to (`127.0.0.1` on the same host; the phone's LAN IP from a desktop; overridable with `VMBRIDGE_WIN_HOST`).
-
-## Tool list (18)
+The original 71 fine-grained tools are grouped by function into 18, each selected with `op` — much smaller model context, none of the capability lost.
 
 ### Android (8)
 
@@ -88,6 +75,14 @@ Install the same version of the plugin on the desktop DSH and enter those two ad
 | `vm_android_file` | `pull` `push` | Transfer files between host and guest |
 | `vm_android_batch` | `install` `tap` `screenshot` `shell` | Multi-VM batch install, tap, screenshot, shell |
 | `vm_android_install` | `andvm` `android17` | Background multi-threaded download of AndVM APK and Android 17 image |
+
+```js
+vm_android_device(op="status")
+vm_android_screen(op="screen")          // numbered element tree
+vm_android_input(op="tap", id=3)        // tap element 3
+vm_android_input(op="text", text="hello")
+vm_android_shell(sh="dumpsys battery | grep level")
+```
 
 Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary straight back to the host, with no file on the guest. `scale` / `format` / `quality` transcode on the host with zero dependencies (`node:zlib`).
 
@@ -106,6 +101,14 @@ Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary
 | `vm_windows_sys` | `info` `clipboard` `registry` `windows` `net` `fs_watch` | System info and disks, clipboard, registry, windows, connection table, dir watch |
 | `vm_windows_advanced` | `strings` `inject` `persist` `spoof` `api` `uninstall` | Process memory and injection, persistence, environment spoof, Win32 API, uninstaller |
 
+```js
+vm_windows_manage(op="status")
+vm_windows_snap()
+vm_windows_input(op="tap", x=100, y=100)
+vm_windows_exec(cmd="ver")
+vm_windows_file(op="read", path="D:\\PocketNT\\pntview.conf")
+```
+
 Nested-`op` tools (such as `vm_windows_config`, `vm_windows_registry`, `vm_windows_api`, `vm_windows_inject`) take their original `op` in `subop`:
 
 ```js
@@ -114,28 +117,37 @@ vm_windows_sys(op="registry", subop="read", path="HKCU\\Environment")
 vm_windows_advanced(op="api", subop="probe", dll="user32.dll", func="MessageBoxW")
 ```
 
-### Capability details
+### Windows capability details
 
-- **Injection and memory** (`vm_windows_advanced(op="inject")`): module/thread enumeration, memory read/write, CE-style value scanning, pointer chains, shellcode and DLL injection, hookinfo, timehook.
-- **Persistence and watching** (`op="persist"`, `vm_windows_sys(op="fs_watch")`): Run keys, IFEO Debugger, AppInit_DLLs, proxy DLL template, `ReadDirectoryChangesW`.
+- **Injection and memory** (`op="inject"`): module/thread enumeration, memory read/write, CE-style value scanning, pointer chains, shellcode and DLL injection, hookinfo, timehook.
+- **Persistence and watching** (`op="persist"`, `op="fs_watch"`): Run keys, IFEO Debugger, AppInit_DLLs, proxy DLL template, `ReadDirectoryChangesW`.
 - **Hide the phone environment** (`op="spoof"`): rewrites 19 registry values to Dell OptiPlex 7090 with a random DESKTOP-D + 4-digit name; `D:\PocketNT\.spoo` is the switch, re-applied on every pntview.exe start, backed up to `.spoo.bak`.
 - **Win32 API / uninstaller** (`op="api"` / `op="uninstall"`): probe / list / call DLL exports; Geek-style uninstaller with leftover scan, deletion and quiet uninstall.
 
-## Prerequisites
+## Panel
 
-### AndVM Android
+The "VM Bridge" panel has an AndVM Android section and a PocketNT Windows section, bilingual, showing live connection status, permissions, addresses and LAN state, with address inputs, save, refresh and copy-LAN-link.
 
-Install AndVM (`com.lerist.andvm`) and boot into the system. Settings → Debug → Enable ADB. Enter the `127.0.0.1:NNNNN` (or `IP:NNNNN` for wireless debugging) address from the debug page in the panel; it changes on every reboot. The plugin only drives the VM; ask the AI to call `vm_android_install(op="andvm")` to download it.
+- DSH Go native panel (`dshGo`)
+- DSH Web settings section (`settings.section`, `lib/client.js`)
 
-### Magisk root
+LAN links carry a random key generated on each plugin start, never written to disk.
 
-`vm_android_shell` defaults to `su -c`. In Magisk → Superuser, grant Shell. Falls back to a plain shell when `su` is unavailable.
+## Cross-host control (optional: desktop DSH → phone VMs)
 
-### PocketNT Windows
+Not needed by default. Use it when a desktop DSH should take over the VMs on the phone:
 
-Install PocketNT's Windows 11 on Arm environment. On boot, `pntview.exe` starts with `pntwatch.exe`, default port 8590, config at `D:\PocketNT\pntview.conf` (including `host=0.0.0.0`). If it hangs, call `vm_windows_manage(op="revive")`, or redeploy with `vm_windows_deploy(op="deploy", target="pntview")`.
+| Side | Enable on the phone | Enter on the desktop |
+|---|---|---|
+| AndVM Android | Settings → Debug → Enable ADB wireless debugging; debug page shows `IP:port` (changes on reboot) | `vm_android_device(op="connect", addr="192.168.1.36:38881")` or the Android address field in the panel |
+| PocketNT Windows | `host=0.0.0.0` in `pntview.conf` (default in newer builds), port 8590 | `vm_windows_manage(op="config", host="0.0.0.0", remote_host="192.168.1.36")` or the Windows address field in the panel |
 
-Newer `pntview.exe` (380928 bytes) adds `host=` and `PNTVIEW_HOST` for LAN binding.
+Install the same version of the plugin on the desktop DSH and enter those two addresses. Every `vm_*` tool accepts `device` (name, port or `IP:port`) to pick a target; use `vm_android_batch` for multi-VM operations.
+
+`vm_windows_config` has two host settings:
+
+- `host`: written to `D:\PocketNT\pntview.conf`, controls which interface `pntview.exe` binds (default `0.0.0.0`, or a specific local IP).
+- `remote_host`: stored in plugin state, controls which address the plugin connects to (`127.0.0.1` on the same host; the phone's LAN IP from a desktop; overridable with `VMBRIDGE_WIN_HOST`).
 
 ## LAN viewing
 
