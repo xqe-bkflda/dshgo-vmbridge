@@ -1,10 +1,10 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.5.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.6.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。69 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 40 个。
+一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。71 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 42 个。
 
 这是 DSH Go 的手机端本地插件，不是 Cordis bundle，也不是桌面端插件。手机本身没有 root，靠 AndVM 开一台带 Magisk root 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 PocketNT Windows 的 pntview.exe。
 
@@ -21,7 +21,7 @@
 | root shell | 在虚拟机里跑任意 sh 命令，默认走 su root，su 不通自动退回普通 shell |
 | 文件 | 本机与虚拟机之间推拉文件 |
 | 多机批量 | 一次给多台虚拟机装同一个 APK、截屏、跑同一条 shell、点同一个按钮 |
-| 无障碍截图 | 自动装 Shot.apk、启用无障碍、自检出图；AndVM 镜像缺 gralloc mapper，screencap 会 abort，Shot 用无障碍 takeScreenshot 绕过 |
+| 截图 | 通过 adb 直接 `exec-out screencap -p` 二进制拉回 PNG（支持缩小/转 JPEG），自动检测输出是否为 PNG；不依赖装在 guest 里的 App |
 | 一键下载 | 后台多线程下载 AndVM APK 和 Android 17 系统镜像，支持查进度和中断 |
 
 ### Windows 虚拟机（PocketNT Windows 11 on Arm）
@@ -49,9 +49,9 @@
 
 虚拟机桥面板分 AndVM Android 和 PocketNT Windows 两段，中英双语，实时显示连接状态、权限、端口和局域网开关。
 
-Android 段显示 root 权限、当前 adb 端口，提供端口输入框和保存端口、扫描刷新按钮。
+Android 段显示 root 权限、当前 adb 地址，提供地址输入框（端口或 IP:端口）和保存连接、扫描刷新按钮。
 
-Windows 段显示 pntview 状态、用户与系统、端口、局域网状态，提供端口输入框和保存端口、复制局域网观看链接、刷新按钮。
+Windows 段显示 pntview 状态、用户与系统、地址、局域网状态，提供地址输入框（端口或 IP:端口）和保存地址、复制局域网观看链接、刷新按钮。
 
 局域网链接带每次插件启动生成的随机密钥，不落盘。Android 局域网观看已移除，仅 Windows 提供网页观看。
 
@@ -59,15 +59,15 @@ Windows 段显示 pntview 状态、用户与系统、端口、局域网状态，
 
 AI 模型调用 vm_android_* 或 vm_windows_* 工具，进入跑在 proot Ubuntu 里的 dshgo-vmbridge。
 
-Android 分支：adb fork-server（127.0.0.1:5037）连到 127.0.0.1:端口，再进 AndVM guest adbd。
+Android 分支：adb fork-server（127.0.0.1:5037）连到 127.0.0.1:端口或 IP:端口（AndVM 无线调试），再进 AndVM guest adbd。
 
-Windows 分支：带 X-Pnt-Key 的 HTTP 请求到 127.0.0.1:8590，进 Windows 里的 pntview.exe。
+Windows 分支：带 X-Pnt-Key 的 HTTP 请求到 127.0.0.1:8590 或 IP:8590（跨机），进 Windows 里的 pntview.exe。
 
 ## 快速开始
 
 1. 让 AI 查 Android 状态：vm_android_status
 2. 面板里填 AndVM 调试页显示的端口点保存端口，或者让 AI 扫：vm_android_connect_adb(scan=true)
-3. 装 Shot.apk 并自检截图：vm_android_shot_setup
+3. 截图：vm_android_screenshot（走 adb screencap）
 4. 读屏与操作：vm_android_screen、vm_android_tap(id=3)、vm_android_shell(sh="dumpsys battery | grep level")
 5. Windows 侧：vm_windows_status、vm_windows_snap
 
@@ -79,11 +79,11 @@ Windows 分支：带 X-Pnt-Key 的 HTTP 请求到 127.0.0.1:8590，进 Windows �
 
 ### Magisk root
 
-vm_android_shell 默认走 su -c，Shot 无障碍配置也需要虚拟机内 root。到 Magisk → 超级用户 → 给 Shell 授权。su 不通时工具会自动退回普通 shell。
+vm_android_shell 默认走 su -c。到 Magisk → 超级用户 → 给 Shell 授权。su 不通时工具会自动退回普通 shell。
 
-### Shot.apk
+### 截图
 
-AndVM 镜像缺 gralloc mapper，screencap 会直接 abort。Shot.apk 约 17 KB，用无障碍 takeScreenshot 绕过 gralloc。让插件装：vm_android_shot_setup，多机一起装可以传 devices 参数。
+截图直接走 `adb -s <serial> exec-out screencap -p`，PNG 以二进制写回本机，不在 guest 里落文件。返回前会检查输出确实是 PNG；若镜像的 screencap 不可用，工具会明确报错。
 
 ### PocketNT Windows
 
@@ -103,7 +103,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 ## 工具清单
 
-共 69 个，Android 29 个，Windows 40 个。
+共 71 个，Android 29 个，Windows 42 个。
 
 ### Android（29）
 
@@ -113,13 +113,13 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 | 观察 | vm_android_screen, vm_android_ui, vm_android_screenshot, vm_android_shots, vm_android_current, vm_android_activity |
 | 操作 | vm_android_tap, vm_android_click, vm_android_swipe, vm_android_key, vm_android_text |
 | App | vm_android_apps, vm_android_start, vm_android_install_apk, vm_android_uninstall_apk, vm_android_apk_info |
-| Shell 与文件 | vm_android_shell, vm_android_file_push, vm_android_file_pull, vm_android_shot_setup |
+| Shell 与文件 | vm_android_shell, vm_android_file_push, vm_android_file_pull |
 | 批量 | vm_android_batch_install, vm_android_batch_tap, vm_android_batch_screenshot, vm_android_batch_shell |
 | 下载 | vm_android_install_andvm, vm_android_install_android17 |
 
 每个单机工具都接受可选 device 参数（名字、端口或 serial），多实例时用来指定目标，不填用最后使用的那台。
 
-### Windows（40）
+### Windows（42）
 
 | 类别 | 工具 |
 |---|---|
@@ -145,6 +145,14 @@ vm_windows_api 直接调 Win32 DLL 导出：op=probe 查函数地址、op=list �
 
 vm_windows_uninstall 是 Geek/RID 式卸载器：op=list 四视图枚举已装程序（排除 SystemComponent），op=scan 扫残留文件与注册表（InstallLocation、AppData/ProgramData、SOFTWARE 四视图键、Run 值、服务项），op=delete 按 dir:、file:、reg:、run_value: 删单项，op=uninstall 静默卸载（QuietUninstallString > UninstallString + /S > msiexec /x /qn）。
 
+## 跨机控制（电脑上的 DSH 控手机虚拟机）
+
+插件既跑在 DSH Go，也跑在电脑上的 DSH 本体。地址支持「端口」和「IP:端口」两种写法：
+
+- Android：在 AndVM 里开启「无线调试」，把显示的局域网地址（如 `192.168.1.36:38881`）填进 Android 地址框或让 AI 调 `vm_android_connect_adb(addr="192.168.1.36:38881")`。
+- Windows：pntview.exe 监听 `0.0.0.0`（`pntview.conf` 里 `host=0.0.0.0`，也可用 `vm_windows_config(host=...)` 改），Windows 地址框填 `192.168.1.36:8590`，或用环境变量 `VMBRIDGE_WIN_HOST=192.168.1.36`。
+- 局域网观看代理会按配置的上游地址转发，不再写死 127.0.0.1。
+
 ## 局域网观看
 
 面板点复制局域网观看链接，拿到带密钥的 URL，在同一局域网的浏览器打开。
@@ -161,7 +169,7 @@ vm_android_install_android17 后台下载 Android 17 镜像，线程 1–64。
 
 ## 截图压缩（scale / format / quality）
 
-vm_android_screenshot 默认把 Shot 拉回来的 PNG 原样存到本机（跟以前完全一样，不重新编码）。传了 scale 或 format 才会在宿主端转码：
+vm_android_screenshot 默认把 screencap 拉回来的 PNG 原样存到本机（不重新编码）。传了 scale 或 format 才会在宿主端转码：
 
 | 参数 | 类型 | 默认 | 说明 |
 |---|---|---|---|
@@ -185,7 +193,7 @@ vm_android_screenshot(scale=0.5, format="jpeg", quality=60)
 | unauthorized | 虚拟机画面点允许 USB 调试，勾一律允许 |
 | offline | AndVM 里把启用 ADB 关掉再开 |
 | 权限：非 root | Magisk → 超级用户 → 给 Shell 授权 |
-| 截图失败 | vm_android_shot_setup(reinstall=true)；还不行去 设置 → 无障碍 手动开 Shot |
+| 截图失败 | 确认 adb 在线且 guest 的 `screencap -p` 能出 PNG；报错里会带 adb 输出的原因 |
 | Windows 未连接 | vm_windows_revive；心跳停了等 pntwatch.exe 自动拉起，或 vm_windows_deploy(target="pntview") |
 | 改完面板没变化 | App → 设置 → 引擎 → 重启引擎（运行中的引擎缓存旧模块） |
 
@@ -193,7 +201,7 @@ vm_android_screenshot(scale=0.5, format="jpeg", quality=60)
 
 lib/index.js 面板装配与 Windows 局域网代理启动。
 
-lib/android.js 29 个 Android 工具，adb fork-server 链路。
+lib/android.js 28 个 Android 工具，adb fork-server 链路。
 
 lib/android_install.js AndVM 与 Android 17 下载工具。
 
@@ -209,7 +217,7 @@ lib/img.js 宿主端 PNG 解码 / 区域平均缩小 / PNG 与基线 JPEG 编码
 
 test/ 单元测试（node --test）。
 
-assets 目录放 pntview.exe、pntwatch.exe、7-Zip ARM64；Shot.apk 是无障碍截图助手。
+assets 目录放 pntview.exe、pntwatch.exe、7-Zip ARM64。
 
 ## License
 
