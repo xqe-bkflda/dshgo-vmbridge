@@ -1,10 +1,10 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.3.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.5.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-One plugin controls both the AndVM Android virtual machine and the PocketNT Windows 11 virtual machine on your phone. 67 AI tools plus a unified panel: 29 for Android, 38 for Windows.
+One plugin controls both the AndVM Android virtual machine and the PocketNT Windows 11 virtual machine on your phone. 69 AI tools plus a unified panel: 29 for Android, 40 for Windows.
 
 This is a local phone-side plugin for DSH Go, not a Cordis bundle and not a desktop plugin. The phone itself has no root, so AndVM runs a rooted Android guest; the plugin runs inside DSH's proot Ubuntu, drives Android through adb, and drives PocketNT Windows through HTTP to pntview.exe.
 
@@ -99,7 +99,7 @@ Then in the App go to Settings → Engine → Restart Engine and open the VM Bri
 
 ## Tool list
 
-67 tools total: 29 Android, 38 Windows.
+69 tools total: 29 Android, 40 Windows.
 
 ### Android (29)
 
@@ -115,7 +115,7 @@ Then in the App go to Settings → Engine → Restart Engine and open the VM Bri
 
 Every single-device tool accepts an optional device parameter (name, port or serial) to choose a target; omit it to use the last used device.
 
-### Windows (34)
+### Windows (40)
 
 | Category | Tools |
 |---|---|
@@ -123,7 +123,7 @@ Every single-device tool accepts an optional device parameter (name, port or ser
 | Screen and input | vm_windows_snap, vm_windows_tap, vm_windows_move, vm_windows_wheel, vm_windows_drag, vm_windows_key, vm_windows_text |
 | Commands and processes | vm_windows_exec, vm_windows_run, vm_windows_proc, vm_windows_proctree, vm_windows_log, vm_windows_compile |
 | Files | vm_windows_ls, vm_windows_read, vm_windows_write, vm_windows_delete, vm_windows_upload, vm_windows_download, vm_windows_zip |
-| System and network | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard |
+| System and network | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard, vm_windows_inject, vm_windows_persist, vm_windows_fs_watch, vm_windows_api, vm_windows_spoof, vm_windows_uninstall |
 
 ### Process injection and persistence
 
@@ -169,7 +169,7 @@ lib/android_install.js holds the AndVM and Android 17 download tools.
 
 lib/android_worker.mjs is the multi-threaded chunk download worker.
 
-lib/windows.js holds the 38 Windows tools over the pntview HTTP path.
+lib/windows.js holds the 39 Windows tools over the pntview HTTP path.
 
 lib/lan.js is the Windows LAN proxy and viewer HTML.
 
