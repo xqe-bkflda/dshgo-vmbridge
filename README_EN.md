@@ -159,6 +159,24 @@ vm_android_install_android17 downloads the Android 17 system image in the backgr
 
 Default destination is /sdcard/Download/DSH-Go. op=start launches, op=status checks progress, op=cancel aborts and cleans partial chunks. A separate worker keeps the main process unblocked.
 
+## Screenshot compression (scale / format / quality)
+
+By default vm_android_screenshot stores the PNG pulled from Shot untouched (byte-identical to before, no re-encode). Pass scale or format to transcode on the host:
+
+| Param | Type | Default | Notes |
+|---|---|---|---|
+| scale | number | 1 | Downscale factor, 0 < scale ≤ 1, e.g. 0.5 halves width and height |
+| format | string | png | png or jpeg (jpg is an alias) |
+| quality | number | 80 | JPEG quality 1-100; ignored for png |
+
+```js
+vm_android_screenshot(scale=0.5)                  // 720x1600 -> 360x800, still PNG
+vm_android_screenshot(format="jpeg", quality=80)  // JPEG, saved as .jpg by default
+vm_android_screenshot(scale=0.5, format="jpeg", quality=60)
+```
+
+Transcoding happens on the host (lib/img.js, zero dependencies, node:zlib only): PNG decode, area-average downscale, then PNG or baseline JPEG (4:2:0) encoding. The result adds format and scale, quality for JPEG, and orig_bytes / orig_w / orig_h when converted. With neither scale nor format the output stays byte-identical to before.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -186,6 +204,10 @@ lib/windows.js holds the 39 Windows tools over the pntview HTTP path.
 lib/lan.js is the Windows LAN proxy and viewer HTML.
 
 lib/state.js handles shared state and legacy migration.
+
+lib/img.js is the host-side image helper: PNG decode, area-average downscale and PNG / baseline JPEG encoding for vm_android_screenshot scale and format.
+
+test/ holds the unit tests (node --test).
 
 assets contains pntview.exe, pntwatch.exe and 7-Zip ARM64; Shot.apk is the accessibility screenshot helper.
 

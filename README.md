@@ -159,6 +159,24 @@ vm_android_install_android17 后台下载 Android 17 镜像，线程 1–64。
 
 默认存 /sdcard/Download/DSH-Go。op=start 启动，op=status 查进度，op=cancel 中断并清理未完成分片。独立 worker，不阻塞主进程。
 
+## 截图压缩（scale / format / quality）
+
+vm_android_screenshot 默认把 Shot 拉回来的 PNG 原样存到本机（跟以前完全一样，不重新编码）。传了 scale 或 format 才会在宿主端转码：
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| scale | number | 1 | 缩小倍率，0 < scale ≤ 1，例如 0.5 宽高各减半 |
+| format | string | png | png 或 jpeg（jpg 同义） |
+| quality | number | 80 | JPEG 质量 1~100，format=png 时忽略 |
+
+```js
+vm_android_screenshot(scale=0.5)                  // 720x1600 → 360x800，仍是 PNG
+vm_android_screenshot(format="jpeg", quality=80)  // 压成 JPEG，默认存成 .jpg
+vm_android_screenshot(scale=0.5, format="jpeg", quality=60)
+```
+
+转码在宿主端完成（lib/img.js，零依赖，只用 node:zlib）：PNG 解码 → 区域平均缩小 → PNG 或基线 JPEG（4:2:0）编码。返回里会多 format、scale，JPEG 还有 quality，转码过的还会带 orig_bytes、orig_w、orig_h。不传 scale 和 format 时结果与以前逐字节一致。
+
 ## 排障
 
 | 症状 | 处理 |
@@ -186,6 +204,10 @@ lib/windows.js 39 个 Windows 工具，pntview HTTP 链路。
 lib/lan.js Windows 局域网代理与观看页 HTML。
 
 lib/state.js 共享状态与旧版迁移。
+
+lib/img.js 宿主端 PNG 解码 / 区域平均缩小 / PNG 与基线 JPEG 编码，给 vm_android_screenshot 的 scale、format 用。
+
+test/ 单元测试（node --test）。
 
 assets 目录放 pntview.exe、pntwatch.exe、7-Zip ARM64；Shot.apk 是无障碍截图助手。
 
