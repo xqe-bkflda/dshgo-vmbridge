@@ -56,16 +56,6 @@ else
   warn "dsh CLI not found — copy $TARGET into the app's plugin manager by hand"
 fi
 
-if command -v adb >/dev/null 2>&1; then
-  if adb devices 2>/dev/null | grep -qE '^127\.0\.0\.1:[0-9]+\s+device'; then
-    log "an adb device is connected — installing Shot.apk"
-    adb -s "$(adb devices | awk '/^127\.0\.0\.1:[0-9]+/ {print $1; exit}')" \
-        install -r -g "$TARGET/Shot.apk" >/dev/null 2>&1 \
-      && log "Shot.apk installed" \
-      || warn "Shot.apk install failed — run vm_android_shot_setup later"
-  fi
-fi
-
 cat <<'EOF'
 
   Done.
