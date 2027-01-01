@@ -40,6 +40,10 @@
 | 网络 | TCP/UDP 扩展连接表（带 pid 和进程名）、HTTP 抓包代理（明文 HTTP 记录方法与 URL 并转发，HTTPS 记录 CONNECT/SNI） |
 | 内存与剪贴板 | 在目标进程内存里搜 ascii 或 UTF-16LE 字符串并返回命中地址；读写 Windows 剪贴板 |
 | 投屏配置与局域网观看 | 调端口、密钥、fps、画质、最大截图宽度、生成随机密钥；把投屏转发到局域网并给一次性访问密钥 |
+| 进程注入与内存 | 枚举目标模块线程、读写内存、CE 式数值扫描、指针链解引用、shellcode 与 DLL 注入、hookinfo 读函数头、timehook 冻结时间或任意地址打补丁 |
+| 持久化与文件监视 | Run 键、IFEO Debugger、AppInit_DLLs 自启动列举与写入、代理 DLL 模板；ReadDirectoryChangesW 目录文件监视 |
+| 隐藏手机环境 | 一键把 BIOS 与 SystemInformation 伪装成 Dell OptiPlex 7090、机器名改为 DESKTOP-D+四位随机数；D:\PocketNT\.spoo 标记文件作开关，exe 每次启动自动执行，备份到 .spoo.bak 并支持一键恢复 |
+| Win32 API 与卸载 | probe / list / call 直接调 Win32 DLL 导出；Geek 式卸载器列举已装程序、扫描残留、删残留、静默卸载 |
 
 ### 统一面板
 
@@ -85,7 +89,7 @@ AndVM 镜像缺 gralloc mapper，screencap 会直接 abort。Shot.apk 约 17 KB�
 
 装 PocketNT 的 Windows 11 on Arm 环境，开机后 pntview.exe 自动随 pntwatch.exe 启动，默认端口 8590，配置在 D:\PocketNT\pntview.conf。挂了可以调 vm_windows_revive，或 vm_windows_deploy(target="pntview") 重新部署。
 
-新版 pntview.exe（329728 字节，2027-01-01 起）提供注册表、窗口消息伪造（op=msg / msglist）、系统信息、进程树、连接表、内存字符串搜索、剪贴板、文件监视、进程注入全家桶（读写内存、CE 式扫描、指针链、shellcode 与 DLL 注入、GetTickCount64 时间冻结 hook）、自启动持久化（Run 键 / IFEO / AppInit_DLLs / 代理 DLL 模板）这些端点。
+新版 pntview.exe（380416 字节，2027-01-01 起）提供注册表、窗口消息伪造（op=msg / msglist）、系统信息、进程树、连接表、内存字符串搜索、剪贴板、文件监视、进程注入全家桶（读写内存、CE 式扫描、指针链、shellcode 与 DLL 注入、GetTickCount64 时间冻结 hook）、自启动持久化（Run 键 / IFEO / AppInit_DLLs / 代理 DLL 模板）、隐藏手机环境（/spoo）、Win32 API 直调（/api）、Geek 式卸载器（/uninstall）这些端点。
 
 ## 安装
 
@@ -115,7 +119,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 每个单机工具都接受可选 device 参数（名字、端口或 serial），多实例时用来指定目标，不填用最后使用的那台。
 
-### Windows（34）
+### Windows（40）
 
 | 类别 | 工具 |
 |---|---|
@@ -132,6 +136,14 @@ vm_windows_inject 在目标进程上做全套内存操作：枚举模块与线�
 vm_windows_persist 列举与写入自启动：HKCU/HKLM Run 键、IFEO Debugger、AppInit_DLLs，并返回可编译的代理 DLL 源码模板。
 
 vm_windows_fs_watch 用 ReadDirectoryChangesW 监视目录文件变化，支持通配符过滤、含子目录、环形 1000 条事件。
+
+### 隐藏手机环境、Win32 API 与卸载
+
+vm_windows_spoof 的 op=apply 把 19 处注册表值伪装成 Dell OptiPlex 7090：BIOS 主键 11 值、SystemInformation 镜像 3 值、机器名 5 处（每次随机 DESKTOP-D 加四位数字）。首次 apply 前把原值备份到 D:\PocketNT\.spoo.bak，op=restore 一键写回并清掉开关；op=status 看哪些值还没伪装。开关是 D:\PocketNT\.spoo 标记文件，op=on 建标记并立即执行，op=off 摘标记，pntview.exe 每次启动检测到标记就自动重新伪装。
+
+vm_windows_api 直接调 Win32 DLL 导出：op=probe 查函数地址、op=list 列导出（可按 prefix 过滤）、op=call 传 int、long、hex、str、buf、bool 类型参数（最多 8 个）。
+
+vm_windows_uninstall 是 Geek/RID 式卸载器：op=list 四视图枚举已装程序（排除 SystemComponent），op=scan 扫残留文件与注册表（InstallLocation、AppData/ProgramData、SOFTWARE 四视图键、Run 值、服务项），op=delete 按 dir:、file:、reg:、run_value: 删单项，op=uninstall 静默卸载（QuietUninstallString > UninstallString + /S > msiexec /x /qn）。
 
 ## 局域网观看
 
