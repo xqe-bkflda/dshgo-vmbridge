@@ -4,7 +4,7 @@
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。71 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 42 个。
+操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。71 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 42 个。
 
 这是 DSH Go 的手机端本地插件，不是 Cordis bundle，也不是桌面端插件。手机本身没有 root，靠 AndVM 开一台带 Magisk root 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 PocketNT Windows 的 pntview.exe。
 
