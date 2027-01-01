@@ -1,6 +1,6 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.8.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.8.1-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
@@ -40,14 +40,15 @@ Then **Settings → Engine → Restart engine** and open the "VM Bridge" panel. 
 curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
 ```
 
-2. Prepare the VMs on the phone (once):
+2. Tell the AI one sentence:
 
-| VM | Preparation |
-|---|---|
-| AndVM Android | Install AndVM (`com.lerist.andvm`), boot into the system → Settings → Debug → Enable ADB, note the `127.0.0.1:NNNNN` shown on the debug page. In Magisk → Superuser, grant Shell. |
-| PocketNT Windows | Install PocketNT's Windows 11 on Arm; on boot `pntwatch.exe` starts `pntview.exe` (default port 8590). |
+```text
+Set up AndVM and PocketNT for me
+```
 
-3. Enter the addresses in the "VM Bridge" panel and save (Android: the debug-page port, Windows: 8590), then just talk to the AI:
+The AI calls `vm_android_install` to download the AndVM APK and Android 17 image, and `vm_windows_deploy` to download the PocketNT APK and Windows 11 image — multi-threaded in the background, non-blocking, polled with `subop="status"`, and it tells you where each file lands. Once installed, just say "enable ADB and connect" or "deploy pntview".
+
+3. After that, just talk to the AI — no commands to memorize:
 
 ```text
 Check Android status
@@ -56,8 +57,6 @@ Open Settings in Android and read the battery level
 Check Windows streaming
 Run ver in Windows
 ```
-
-The AI picks the right tools itself; you don't need to remember commands.
 
 ## Tools (18 groups, pick an operation with op)
 
@@ -166,6 +165,8 @@ The viewer supports fps 5–30, quality 30/50/70/90, resolution 640 / 960 / 1280
 | Screenshot fails | Verify adb is online and `screencap -p` produces a PNG |
 | Windows offline | `vm_windows_manage(op="revive")`; wait for `pntwatch.exe` to restart it |
 | Code changes not applied | Settings → Engine → Restart engine (running engine caches old modules) |
+| Download stuck / want progress | Ask the AI "where is the AndVM download at" / "is the PocketNT image done"; it polls with `subop="status"` |
+| Cancel a download | Ask the AI "cancel the AndVM download" / "cancel the Windows image download"; it uses `subop="cancel"` and cleans partial chunks |
 
 ## Source layout
 
