@@ -40,6 +40,10 @@ This is a local phone-side plugin for DSH Go, not a Cordis bundle and not a desk
 | Networking | Extended TCP/UDP connection tables with pid and process name, HTTP capture proxy (plain HTTP logs method and URL and forwards; HTTPS logs CONNECT/SNI) |
 | Memory and clipboard | Search literal ASCII or UTF-16LE strings in a target process's memory and return hit addresses; read and write the Windows clipboard |
 | Display config and LAN viewing | Change port, key, fps, quality and max screenshot width, generate a random key; forward the stream to the LAN with a one-time access key |
+| Process injection and memory | Enumerate target modules and threads, read/write memory, CE-style value scanning, pointer chains, shellcode and DLL injection, hookinfo function-head dump, timehook to freeze time or patch any address |
+| Persistence and file watching | Enumerate and write Run keys, IFEO Debugger, AppInit_DLLs, proxy DLL template; ReadDirectoryChangesW directory watching |
+| Hide the phone environment | One-click spoof of 19 registry values to Dell OptiPlex 7090 plus a random DESKTOP-D + 4-digit computer name; D:\PocketNT\.spoo marker is the switch, re-applied on every pntview.exe start, backed up to .spoo.bak with one-click restore |
+| Win32 API and uninstall | probe / list / call direct Win32 DLL exports; Geek-style uninstaller with program list, leftover scan, deletion and quiet uninstall |
 
 ### Unified panel
 
@@ -85,7 +89,7 @@ AndVM images lack a gralloc mapper, so screencap aborts. Shot.apk is about 17 KB
 
 Install PocketNT's Windows 11 on Arm environment. pntview.exe starts automatically alongside pntwatch.exe on boot, default port 8590, config at D:\PocketNT\pntview.conf. If it hangs, call vm_windows_revive or vm_windows_deploy(target="pntview").
 
-The new pntview.exe (329728 bytes, since 2027-01-01) provides endpoints for registry, forged window messages (op=msg / msglist), system info, process tree, connection tables, memory string search, clipboard, directory watching, a full process-injection toolkit (memory read/write, CE-style scanning, pointer chains, shellcode and DLL injection, GetTickCount64 time-freeze hook) and autorun persistence (Run keys / IFEO / AppInit_DLLs / proxy DLL template).
+The new pntview.exe (380416 bytes, since 2027-01-01) provides endpoints for registry, forged window messages (op=msg / msglist), system info, process tree, connection tables, memory string search, clipboard, directory watching, a full process-injection toolkit (memory read/write, CE-style scanning, pointer chains, shellcode and DLL injection, GetTickCount64 time-freeze hook) autorun persistence (Run keys / IFEO / AppInit_DLLs / proxy DLL template), phone-environment spoofing (/spoo), direct Win32 API calls (/api) and a Geek-style uninstaller (/uninstall).
 
 ## Install
 
@@ -132,6 +136,14 @@ vm_windows_inject performs the full memory toolkit on a target process: enumerat
 vm_windows_persist enumerates and writes autoruns: HKCU/HKLM Run keys, IFEO Debugger, AppInit_DLLs, and returns a compilable proxy DLL source template.
 
 vm_windows_fs_watch watches a directory with ReadDirectoryChangesW, with wildcard filter, subtree option and a 1000-event ring.
+
+### Phone spoofing, Win32 API and uninstall
+
+vm_windows_spoof op=apply rewrites 19 registry values to Dell OptiPlex 7090: 11 BIOS values, 3 SystemInformation mirror values and 5 computer-name entries (each apply generates a random DESKTOP-D plus 4 digits). Original values are backed up to D:\PocketNT\.spoo.bak before the first apply, and op=restore writes them back and clears the switch. The switch is the D:\PocketNT\.spoo marker file: op=on creates it and applies immediately, op=off removes it, and pntview.exe re-applies on every start when the marker exists.
+
+vm_windows_api calls Win32 DLL exports directly: op=probe resolves a function address, op=list enumerates exports with optional prefix filter, op=call passes int, long, hex, str, buf and bool arguments (up to 8).
+
+vm_windows_uninstall is a Geek/RID-style uninstaller: op=list enumerates installed programs across four Uninstall views (SystemComponent excluded), op=scan finds leftovers (InstallLocation, AppData/ProgramData, four SOFTWARE views, Run values, services), op=delete removes one dir:, file:, reg: or run_value: target, and op=uninstall runs the quiet uninstaller (QuietUninstallString > UninstallString + /S > msiexec /x /qn).
 
 ## LAN viewing
 
