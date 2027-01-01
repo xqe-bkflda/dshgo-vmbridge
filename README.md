@@ -1,6 +1,6 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.8.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.8.1-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
@@ -40,14 +40,15 @@ dsh plugin --profile web add dshgo-vmbridge
 curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/install.sh | sh
 ```
 
-2. 手机上准备虚拟机（只做一次）：
+2. 对 AI 说一句话：
 
-| 虚拟机 | 准备 |
-|---|---|
-| AndVM Android | 装 AndVM（`com.lerist.andvm`），开机进系统 → 设置 → 调试 → 启用 ADB，记下调试页显示的 `127.0.0.1:NNNNN`。到 Magisk → 超级用户 → 给 Shell 授权。 |
-| PocketNT Windows | 装 PocketNT 的 Windows 11 on Arm，开机后 `pntwatch.exe` 自动拉起 `pntview.exe`（默认端口 8590）。 |
+```text
+帮我把 AndVM 和 PocketNT 装好
+```
 
-3. 在「虚拟机桥」面板里填地址点保存（Android 填调试页端口，Windows 填 8590），然后直接对 AI 说话：
+AI 会自己调 `vm_android_install` 下载 AndVM APK 和 Android 17 镜像，调 `vm_windows_deploy` 下载 PocketNT APK 和 Windows 11 镜像，后台多线程、不阻塞对话，用 `subop="status"` 查进度，下完告诉你文件存哪。装完虚拟机再让它「启用 ADB 并连上」「部署 pntview」即可。
+
+3. 之后直接对 AI 说话就行，不用记命令：
 
 ```text
 看一下 Android 状态
@@ -56,8 +57,6 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 看看 Windows 投屏
 在 Windows 里跑一下 ver
 ```
-
-AI 会自己调用下面的工具，不用你记命令。
 
 ## 工具（18 个分组，op 选操作）
 
@@ -166,6 +165,8 @@ vm_windows_advanced(op="api", subop="probe", dll="user32.dll", func="MessageBoxW
 | 截图失败 | 确认 adb 在线且 guest 的 `screencap -p` 能出 PNG |
 | Windows 未连接 | `vm_windows_manage(op="revive")`；心跳停了等 `pntwatch.exe` 拉起 |
 | 改完代码没生效 | 设置 → 引擎 → 重启引擎（运行中的引擎缓存旧模块） |
+| 下载卡住 / 想看进度 | 对 AI 说「AndVM 下载到哪了」「PocketNT 镜像下载好了吗」，它用 `subop="status"` 查 |
+| 要中断下载 | 对 AI 说「取消 AndVM 下载」「取消 Windows 镜像下载」，它用 `subop="cancel"` 并清理未完成分片 |
 
 ## 源码结构
 
