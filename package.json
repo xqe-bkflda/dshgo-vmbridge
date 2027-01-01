@@ -1,6 +1,6 @@
 {
   "name": "dshgo-vmbridge",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "type": "module",
   "main": "lib/index.js",
   "description": "DSH Go 虚拟机插件：一个插件同时操控手机上的 AndVM Android 虚拟机与 PocketNT Windows 11 虚拟机，18 个分组 AI 工具（71 项能力）+ 统一面板 + 跨机局域网控制与观看",
