@@ -1,10 +1,10 @@
 # dshgo-vmbridge · 虚拟机桥
 
-![version](https://img.shields.io/badge/version-v2.3.0-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.5.0-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
-一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。67 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 38 个。
+一个插件，同时操控手机上的 AndVM Android 虚拟机和 PocketNT Windows 11 虚拟机。69 个 AI 工具加一个统一面板，Android 侧 29 个，Windows 侧 40 个。
 
 这是 DSH Go 的手机端本地插件，不是 Cordis bundle，也不是桌面端插件。手机本身没有 root，靠 AndVM 开一台带 Magisk root 的 Android；插件跑在 DSH 的 proot Ubuntu 里，用 adb 驱动 Android，用 HTTP 驱动 PocketNT Windows 的 pntview.exe。
 
@@ -99,7 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 
 ## 工具清单
 
-共 67 个，Android 29 个，Windows 38 个。
+共 69 个，Android 29 个，Windows 40 个。
 
 ### Android（29）
 
@@ -123,7 +123,7 @@ curl -fsSL https://raw.githubusercontent.com/xqe-bkflda/dshgo-vmbridge/main/inst
 | 屏幕与输入 | vm_windows_snap, vm_windows_tap, vm_windows_move, vm_windows_wheel, vm_windows_drag, vm_windows_key, vm_windows_text |
 | 命令与进程 | vm_windows_exec, vm_windows_run, vm_windows_proc, vm_windows_proctree, vm_windows_log, vm_windows_compile |
 | 文件 | vm_windows_ls, vm_windows_read, vm_windows_write, vm_windows_delete, vm_windows_upload, vm_windows_download, vm_windows_zip |
-| 系统与网络 | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard, vm_windows_inject, vm_windows_persist, vm_windows_fs_watch |
+| 系统与网络 | vm_windows_config, vm_windows_lan, vm_windows_lan_key, vm_windows_sysinfo, vm_windows_registry, vm_windows_windows, vm_windows_net, vm_windows_strings, vm_windows_clipboard, vm_windows_inject, vm_windows_persist, vm_windows_fs_watch, vm_windows_api, vm_windows_spoof, vm_windows_uninstall |
 
 ### 进程注入与持久化
 
@@ -169,7 +169,7 @@ lib/android_install.js AndVM 与 Android 17 下载工具。
 
 lib/android_worker.mjs 多线程分片下载 worker。
 
-lib/windows.js 38 个 Windows 工具，pntview HTTP 链路。
+lib/windows.js 39 个 Windows 工具，pntview HTTP 链路。
 
 lib/lan.js Windows 局域网代理与观看页 HTML。
 
