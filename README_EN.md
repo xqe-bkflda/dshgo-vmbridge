@@ -1,6 +1,6 @@
 # dshgo-vmbridge · VM Bridge
 
-![version](https://img.shields.io/badge/version-v2.8.2-blueviolet.svg)
+![version](https://img.shields.io/badge/version-v2.8.3-blueviolet.svg)
 ![license](https://img.shields.io/badge/license-MIT-green.svg)
 ![dsh-go](https://img.shields.io/badge/dsh--go-plugin-teal.svg)
 
@@ -60,68 +60,168 @@ Run ver in Windows
 
 ## Tools (18 groups, pick an operation with op)
 
-The original 71 fine-grained tools are grouped by function into 18, each selected with `op` — much smaller model context, none of the capability lost.
+The original 71 fine-grained tools are grouped by function into 18, each selected with `op` — much smaller model context, none of the capability lost. Every tool, `op` and common parameter is listed below.
+
+> Tools whose originals had a nested `op` (`vm_windows_config`, `vm_windows_registry`, `vm_windows_api`, `vm_windows_inject`, `vm_windows_persist`, `vm_windows_uninstall`, `vm_windows_zip`, `vm_windows_sysinfo`, `vm_windows_net`, `vm_windows_windows`, `vm_windows_fs_watch`, `vm_windows_clipboard`, `vm_android_install_andvm`, `vm_android_install_android17`, `vm_windows_apk`, `vm_windows_image`) pass that original `op` in `subop`.
 
 ### Android (8)
 
-| Tool | op | Purpose |
+#### `vm_android_shell`
+Run any sh command inside the VM (defaults to `su root`) — install software, change settings, inspect files. Params: `sh`, `su` (default true), `timeout` (default 60 s), `device` (name / serial / port; omit for the last used device).
+
+#### `vm_android_device` — adb status, registry, connect, LAN viewer
+
+| `op` | Purpose | Main params |
 |---|---|---|
-| `vm_android_shell` | — | Arbitrary sh command, defaults to `su root`, falls back to plain shell |
-| `vm_android_device` | `status` `devices` `connect` `lan` | adb status, device registry, connect address, Android LAN viewer |
-| `vm_android_screen` | `screen` `ui` `shots` `current` `activity` | Numbered element tree, raw nodes, burst shots, foreground app, top Activity |
-| `vm_android_input` | `tap` `click` `swipe` `key` `text` | Tap by id/coordinates/text, straight and polyline swipe, system keys, typing |
-| `vm_android_app` | `list` `start` `install` `uninstall` `info` | List apps, launch, install APK, uninstall, inspect version/path/size |
-| `vm_android_file` | `pull` `push` | Transfer files between host and guest |
-| `vm_android_batch` | `install` `tap` `screenshot` `shell` | Multi-VM batch install, tap, screenshot, shell |
-| `vm_android_install` | `andvm` `android17` | Background multi-threaded download of AndVM APK and Android 17 image |
+| `status` | adb state: current port, device/offline/unauthorized, guest version, su root available. Call before other `vm_*` tools | `device` |
+| `devices` | List registered adb endpoints with online state and default device. Check before batch operations | — |
+| `connect` | Register and connect an adb address. Give `name` to remember it and use `device=name` later. Address comes from AndVM → Debug → local address `127.0.0.1:NNNNN` (changes on reboot); omit address to auto-scan | `addr` or `host`+`port`, `name`, `scan` |
+| `lan` | Forward the Android VM screen/input to the LAN (0.0.0.0, default 8592) with a random key | `action`=`on`/`off`/`status`, `port` |
 
-```js
-vm_android_device(op="status")
-vm_android_screen(op="screen")          // numbered element tree
-vm_android_input(op="tap", id=3)        // tap element 3
-vm_android_input(op="text", text="hello")
-vm_android_shell(sh="dumpsys battery | grep level")
-```
+#### `vm_android_screen` — screen reading and screenshots
 
-Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary straight back to the host, with no file on the guest. `scale` / `format` / `quality` transcode on the host with zero dependencies (`node:zlib`).
+| `op` | Purpose | Main params |
+|---|---|---|
+| `screen` | Numbered element list of the current screen; `[number]` is valid for this screen only and goes straight into `vm_android_input(op="tap", id=N)`. Primary observation tool | `device` |
+| `ui` | Same as above but returns the raw node array for structured use | `limit`, `device` |
+| `shots` | Burst screenshots to inspect animations/loading, saved to a host directory | `count`, `interval`, `dir`, `device` |
+| `current` | Current foreground app / Activity | `device` |
+| `activity` | Top of the Activity stack (TopResumedActivity) | `device` |
+
+Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary straight back to the host (default `/sdcard/Download/DSH-Go/vm-shot-<device>.png`); `scale` (0–1), `format` (png/jpeg) and `quality` (1–100, default 80) transcode on the host only when set (`lib/img.js`, zero dependencies).
+
+#### `vm_android_input` — tap, swipe, key, type
+
+| `op` | Purpose | Main params |
+|---|---|---|
+| `tap` | Tap by `id` (from `screen`) or `x`/`y` coordinates; returns the new screen | `id` or `x`,`y`, `device` |
+| `click` | Tap the center of the element containing `text` | `text`, `exact`, `device` |
+| `swipe` | Straight swipe via `x1/y1/x2/y2`, polyline via `points` (JSON array string); returns the new screen | `x1`,`y1`,`x2`,`y2`, `ms`, `points`, `device` |
+| `key` | System key: `back` / `home` / `recents` / `notifications` / `enter` / `power` / `volume_up` / `volume_down`, or a keyevent number | `key`, `device` |
+| `text` | Type into the focused input (`input text`); `submit=true` presses Enter | `text`, `submit`, `device` |
+
+#### `vm_android_app` — app management
+
+| `op` | Purpose | Main params |
+|---|---|---|
+| `list` | List installed apps, optionally filtered by `filter` | `filter`, `device` |
+| `start` | Launch an app (package, optional `activity`) | `pkg`, `activity`, `device` |
+| `install` | Install a local APK: `adb push` → `pm install -r -g -d` → diff package sets to find the name | `local`, `grant`, `launch`, `device` |
+| `uninstall` | Uninstall an app; system apps fall back to `pm uninstall --user 0` | `pkg`, `keep_data`, `device` |
+| `info` | Inspect an installed app's path, size, version and install time | `pkg`, `device` |
+
+#### `vm_android_file` — file transfer
+
+| `op` | Purpose | Main params |
+|---|---|---|
+| `pull` | Pull a file from the VM to the host (default `/sdcard/Download/DSH-Go/`) | `remote`, `local`, `device` |
+| `push` | Push a host file into the VM | `local`, `remote`, `device` |
+
+#### `vm_android_batch` — multi-VM batch
+
+| `op` | Purpose | Main params |
+|---|---|---|
+| `install` | Install the same local APK on many VMs concurrently, per-device summary | `local`, `devices`, `grant`, `launch` |
+| `tap` | Tap the same button on many VMs by `x`/`y` or `text` (found on each device) | `x`,`y` or `text`, `exact`, `devices` |
+| `screenshot` | Screenshot each VM to a unique host file (serial-distinguished) | `dir`, `devices` |
+| `shell` | Run the same shell command on many VMs, per-device summary | `sh`, `su`, `timeout`, `devices` |
+
+Omit `devices` for all registered devices.
+
+#### `vm_android_install` — VM and image downloads
+
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `andvm` | `start` / `status` / `cancel` | Background multi-threaded download of the AndVM APK (resolves latest via andvm.cn/app, up to 32 threads) | `threads`, `destDir`, `id` |
+| `android17` | `start` / `status` / `cancel` | Background multi-threaded download of the Android 17 image (AndVM-Lite-Android17-arm64, up to 64 threads) | `threads`, `destDir`, `id` |
+
+Non-blocking; `cancel` removes incomplete chunks.
 
 ### Windows (10)
 
-| Tool | op | Purpose |
+#### `vm_windows_exec`
+Run one cmd command in PocketNT Windows without a window (`cmd.exe /c`). Params: `cmd`, `timeout` (default 30 s), `cwd`.
+
+#### `vm_windows_snap`
+Capture one JPEG frame, saved to `/tmp/pntview/snap-YYYYMMDD-HHMMSS.jpg` by default. Params: `save`, `maxwidth` (0 = native), `quality` (1–95); temporary size changes apply live.
+
+#### `vm_windows_compile`
+Compile source into an exe with persistent background builds. Language inferred or set via `language`: `c`/`cpp`/`zig` (Zig), `go`, `rs` (Rust), `java` (Javac), `cs` (C#), `js`/`ts` (Bun), `m` (ObjC), `f90` (LLVM-MinGW). Params: `src`, `out`, `args`, `timeout` (default 120, max 600), `echo`, `continue` (`true` keep waiting / `close` return full log and stop). On timeout returns the last 10 log lines; missing toolchains are reported with the `vm_windows_deploy` target to install.
+
+#### `vm_windows_manage` — status, config, LAN
+
+| `op` | Purpose | Main params |
 |---|---|---|
-| `vm_windows_exec` | — | Run cmd without a window |
-| `vm_windows_snap` | — | Capture a JPEG frame with optional size/quality |
-| `vm_windows_compile` | — | Persistent background compile (11 toolchains: zig/go/rust/dotnet/java/bun...) |
-| `vm_windows_manage` | `status` `revive` `log` `config` `lan` `lan_key` `help` `jobs` | Stream status, watchdog, logs, config, LAN, background jobs |
-| `vm_windows_deploy` | `deploy` `apk` `image` | Deploy pntview, download PocketNT APK and Windows 11 image |
-| `vm_windows_input` | `tap` `move` `wheel` `drag` `key` `text` | Mouse click/move/wheel/drag, key chords, Unicode typing |
-| `vm_windows_file` | `ls` `read` `write` `delete` `upload` `download` `zip` | Directory listing, text I/O, delete, host transfer, zip/unzip |
-| `vm_windows_proc` | `list` `kill` `tree` `run` | Process list, kill, parent-child tree, launch program |
-| `vm_windows_sys` | `info` `clipboard` `registry` `windows` `net` `fs_watch` | System info and disks, clipboard, registry, windows, connection table, dir watch |
-| `vm_windows_advanced` | `strings` `inject` `persist` `spoof` `api` `uninstall` | Process memory and injection, persistence, environment spoof, Win32 API, uninstaller |
+| `status` | pntview listening state, screen/output resolution, frame number, port, user, OS, admin, config path | — |
+| `revive` | Check liveness; if hung (port unresponsive and `pntview.conf.hb` stale), kill and restart `pntview.exe` | — |
+| `log` | Tail `D:\PocketNT\pntview.log` (`/sdcard/PocketNT/pntview.log`) | `lines` |
+| `config` | View/modify port, key, fps, quality, maxwidth, host, remote_host; fps/quality/maxwidth apply live, port/key require restart | `port`, `key`, `fps`, `quality`, `maxwidth`, `host`, `remote_host`, `regenerate_key` |
+| `lan` | Forward PocketNT streaming to the LAN (0.0.0.0), returns keyed URL | `action`=`on`/`off`/`status`, `port` |
+| `lan_key` | Read current LAN key and address without regenerating | — |
+| `help` | PocketNT setup guide: what to download and how to let the AI install software | — |
+| `jobs` | Background job progress: percent, speed, stage, errors | `id` |
 
-```js
-vm_windows_manage(op="status")
-vm_windows_snap()
-vm_windows_input(op="tap", x=100, y=100)
-vm_windows_exec(cmd="ver")
-vm_windows_file(op="read", path="D:\\PocketNT\\pntview.conf")
-```
+#### `vm_windows_deploy` — deployment and downloads
 
-Nested-`op` tools (such as `vm_windows_config`, `vm_windows_registry`, `vm_windows_api`, `vm_windows_inject`) take their original `op` in `subop`:
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `deploy` | — | Deploy to PocketNT (background, non-blocking). `target`: `pntview` copies `pntview.exe`+`pntwatch.exe` to `phone/PocketNT/`; `7zip` silently installs 7-Zip ARM64; 11 compilers `zig` / `go` / `rust` / `dotnet` / `java` / `node` / `python` / `bun` / `deno` / `llvm-mingw` / `msys2`; `browser` (PaleMoon), `vlc`; `status` shows job progress | `target` |
+| `apk` | `start` / `status` / `cancel` | Download only the PocketNT APK (latest version via GitHub mirror) | `threads`, `id` |
+| `image` | `start` / `status` / `cancel` | Download only the simplified-Chinese Windows 11 image (default 32 threads) | `threads`, `id` |
 
-```js
-vm_windows_sys(op="info", subop="disks")
-vm_windows_sys(op="registry", subop="read", path="HKCU\\Environment")
-vm_windows_advanced(op="api", subop="probe", dll="user32.dll", func="MessageBoxW")
-```
+#### `vm_windows_input` — mouse and keyboard
 
-### Windows capability details
+| `op` | Purpose | Main params |
+|---|---|---|
+| `tap` | Click on the PocketNT screen (x/y in Windows coordinates, origin 0,0); supports left/right/middle, double-click, hold, modifier keys | `x`,`y`, `mouseButton`, `clickCount`, `holdMs`, `modifiers`, `btn` |
+| `move` | Move pointer to x/y | `x`,`y` |
+| `wheel` | Scroll at x/y; `d` positive up / negative down (120 per notch), `h` horizontal | `x`,`y`, `d`, `h` |
+| `drag` | Drag from `(fromX,fromY)` to `(toX,toY)` | `fromX`,`fromY`,`toX`,`toY`, `durationMs` (300), `mouseButton` |
+| `key` | Press a key or chord (`Enter`/`Esc`/`Tab`/`Backspace`/`Delete`/`Space`/arrows/F1-F12/letters/digits/ctrl/shift/alt/win) or numeric VK; `direction`=`down`/`up` sends press or release only | `key`, `vk`, `modifiers`, `direction`, `down` |
+| `text` | Type Unicode text into the focused window (newlines become Enter) | `text` |
 
-- **Injection and memory** (`op="inject"`): module/thread enumeration, memory read/write, CE-style value scanning, pointer chains, shellcode and DLL injection, hookinfo, timehook.
-- **Persistence and watching** (`op="persist"`, `op="fs_watch"`): Run keys, IFEO Debugger, AppInit_DLLs, proxy DLL template, `ReadDirectoryChangesW`.
-- **Hide the phone environment** (`op="spoof"`): rewrites 19 registry values to Dell OptiPlex 7090 with a random DESKTOP-D + 4-digit name; `D:\PocketNT\.spoo` is the switch, re-applied on every pntview.exe start, backed up to `.spoo.bak`.
-- **Win32 API / uninstaller** (`op="api"` / `op="uninstall"`): probe / list / call DLL exports; Geek-style uninstaller with leftover scan, deletion and quiet uninstall.
+#### `vm_windows_file` — files and archives
+
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `ls` | — | List a Windows directory (`C:\Users\user`, `D:\`, ...) | `path` |
+| `read` | — | Read a text file (up to 256 KB, `offset`/`len` paging) | `path`, `offset`, `len` |
+| `write` | — | Write a text file (overwrite) | `path`, `content` |
+| `delete` | — | Delete a file or empty directory under `D:\` or `C:\` | `path` |
+| `upload` | — | Import a phone file to a Windows path (e.g. `C:\Users\user\Desktop\a.txt`) | `local`, `remote` |
+| `download` | — | Export a Windows file to the phone (default `/tmp/pntview/` same basename) | `remote`, `local` |
+| `zip` | `zip` / `unzip` / `list` | Archive, extract or list zip contents. Uses `7z.exe` when 7-Zip is installed, otherwise Windows `tar.exe` | `src`, `dest`, `format` |
+
+#### `vm_windows_proc` — processes
+
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `list` | — | List processes (PID, memory, start time), optional `filter` | `filter` |
+| `kill` | — | Kill by `pid` or `name` (all same-name processes) | `pid`, `name` |
+| `tree` | — | Parent-child process tree `{pid,ppid,name,depth,children}`, optional `root` subtree | `root` |
+| `run` | — | Launch a program or file via ShellExecute, returns without waiting | `path`, `args`, `cwd`, `wait`, `timeout` |
+
+#### `vm_windows_sys` — system, registry, windows, networking
+
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `info` | `env` / `disks` / `net` / `uptime` | All environment variables / drive letters with total & free GB / hostname & IPv4 IPv6 / uptime | — |
+| `clipboard` | `get` / `set` | Read or write the Windows clipboard (UTF-16 text) | `text` |
+| `registry` | `read` / `write` / `enum` / `delete` | HKLM/HKCU/HKCR/HKU values, types `sz`/`expand_sz`/`dword`/`qword`/`binary`; omit `name` to enumerate all values | `path`, `name`, `value`, `type` |
+| `windows` | `list` / `move` / `top` / `show` / `close` / `title` / `msg` / `msglist` | Enumerate top-level windows (hwnd/pid/visible/title/class/rect), move, topmost, show/hide/min/max/restore, WM_CLOSE, rename, forge window messages | `hwnd`, `pid`, `x`,`y`,`w`,`h`, `on`, `mode`, `text`, `msg`, `wp`, `lp`, `post` |
+| `net` | `tcp` / `udp` / `capture` | TCP/UDP extended connection tables with pid/process name; `capture` is an HTTP proxy (`start=1&port=8899`, `op2=fetch` reads a 500-entry ring, `start=0` stops; HTTPS only logs CONNECT/SNI) | `port`, `start`, `op2` |
+| `fs_watch` | `start` / `fetch` / `stop` | `ReadDirectoryChangesW` directory watcher (1000-event ring) | `dir`, `filter`, `subtree`, `op2`, `clear` |
+
+#### `vm_windows_advanced` — memory, injection, persistence, Win32
+
+| `op` | `subop` | Purpose | Main params |
+|---|---|---|---|
+| `strings` | — | Search process memory for ASCII or UTF-16LE literals, up to 200 hit addresses; `pid` defaults to pntview | `pattern`, `pid`, `enc`, `base` |
+| `inject` | `modules` / `threads` / `read` / `write` / `alive` / `scan` / `pointerderef` / `dllinject` / `hookinfo` / `timehook` / `status` / `free` | Process memory and injection toolkit: default injects shellcode via `VirtualAllocEx` + `WriteProcessMemory` + `QueueUserAPC`; `scan` takes `mode=first\|filter\|reset`, `type=int8\|int16\|int32\|int64\|float\|double`, `cond=eq\|ne\|lt\|gt\|le\|ge`; `timehook` takes `addr=gtickfrozen&value=N` or `addr=0x...&data=<hex>` | `pid` (required), `tid`, `addr`, `size`, `data`, `shellcode`, `off`, `dll`, `mode`, `type`, `cond`, `value`, `base` |
+| `persist` | `runlist` / `run` / `run-clear` / `ifeo` / `ifeo-clear` / `appinit` / `appinit-clear` / `hijack` | Autorun primitives: enumerate/write Run keys, IFEO Debugger, AppInit_DLLs; `hijack` returns a proxy DLL template | `name`, `cmd`, `hive`, `exe`, `debugger`, `dll`, `target` |
+| `spoof` | `apply` / `off` / `restore` / `status` | Hide the phone environment: 19 registry values become Dell OptiPlex 7090 with a random DESKTOP-D + 4-digit name; `apply` creates `D:\PocketNT\.spoo` and backs up originals to `.spoo.bak`, re-applied on every pntview.exe start | `op` |
+| `api` | `probe` / `list` / `call` | Call Win32 DLL exports inside pntview: `probe` resolves an address safely, `list` enumerates exports (`prefix` filter, max 300), `call` invokes with up to 8 typed `int`/`long`/`hex`/`str`/`buf`/`bool` args returning 64-bit `ret`. No SEH: bad pointers crash pntview (watchdog restarts) | `dll`, `func`, `args`, `prefix` |
+| `uninstall` | `list` / `scan` / `delete` / `uninstall` | Geek/RID-style uninstaller: list installed programs, scan leftovers, delete a leftover, quiet uninstall (`QuietUninstallString` > `UninstallString + /S` > `msiexec /x /qn`, irreversible — confirm with the user) | `id`, `target` |
 
 ## Panel
 
