@@ -88,7 +88,7 @@ Run any sh command inside the VM (defaults to `su root`) — install software, c
 | `current` | Current foreground app / Activity | `device` |
 | `activity` | Top of the Activity stack (TopResumedActivity) | `device` |
 
-Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary straight back to the host (default `/sdcard/Download/DSH-Go/vm-shot-<device>.png`); `scale` (0–1), `format` (png/jpeg) and `quality` (1–100, default 80) transcode on the host only when set (`lib/img.js`, zero dependencies).
+Screenshots use `adb -s <serial> exec-out screencap -p` and write the PNG binary straight back to the host (default `/sdcard/Download/DSH-Go/vm-shot-<device>.png`). `vm_android_screenshot`, `vm_android_shots` and `vm_android_batch_screenshot` all accept `scale` (0–1), `format` (png/jpeg) and `quality` (1–100, default 80), which transcode on the host only when set (`lib/img.js`, zero dependencies).
 
 #### `vm_android_input` — tap, swipe, key, type
 
