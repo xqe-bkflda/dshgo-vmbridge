@@ -95,7 +95,7 @@ AI 会自己调 `vm_android_install` 下载 AndVM APK 和 Android 17 镜像，�
 | `current` | 看当前前台是哪个 App / Activity | `device` |
 | `activity` | 看 Activity 栈顶（TopResumedActivity） | `device` |
 
-截图走 `adb -s <serial> exec-out screencap -p`，PNG 二进制直回本机，不在 guest 落文件；默认存到 `/sdcard/Download/DSH-Go/vm-shot-<设备>.png`，传 `scale`（0~1 缩小）、`format`（png/jpeg）、`quality`（1~100，默认 80）才在宿主端转码（`lib/img.js`，零依赖）。
+截图走 `adb -s <serial> exec-out screencap -p`，PNG 二进制直回本机，不在 guest 落文件；默认存到 `/sdcard/Download/DSH-Go/vm-shot-<设备>.png`。`vm_android_screenshot`、`vm_android_shots`、`vm_android_batch_screenshot` 都支持 `scale`（0~1 缩小）、`format`（png/jpeg）、`quality`（1~100，默认 80），传了才在宿主端转码（`lib/img.js`，零依赖）。
 
 #### `vm_android_input` — 点击、滑动、按键、输入
 
